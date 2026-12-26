@@ -3,3 +3,20 @@
 /* Audio library and D&D roll breakdowns */
 .audio-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.audio-volume{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}.audio-volume input{width:110px;accent-color:var(--gold)}.audio-categories{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px}.audio-cat{white-space:nowrap;background:#211c17;border:1px solid var(--line);border-radius:7px;color:#d7cbbb;padding:11px 13px;font-size:12px}.audio-cat.selected{border-color:var(--gold);color:#f2d58e;background:#d9b96e12}.audio-cat small{color:var(--muted);margin-left:5px}.audio-list{display:flex;flex-direction:column;gap:6px}.audio-row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line);font-size:13px}.audio-row b{flex:1}.audio-row>span{font-size:19px}.check-panel{margin-top:22px;padding:20px;text-align:left;border:1px solid var(--line);border-radius:8px;background:#17130f}.check-panel h2{margin-bottom:13px}.check-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}.check-controls label{display:flex;flex-direction:column;gap:6px;font-size:11px;color:var(--muted)}.check-controls input,.check-controls select{width:100%;min-width:0;background:#211c17;color:#eee9df;border:1px solid var(--line);border-radius:5px;padding:9px}.check-controls .check-prof{flex-direction:row;align-items:center;gap:8px}.check-controls .check-prof input{width:auto;accent-color:var(--gold)}.math-breakdown{margin-top:13px;padding:12px;border-radius:6px;background:#0f0d0b;color:#e6cc91;font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}.death-track{display:flex;gap:28px;flex-wrap:wrap;margin:18px 0}.death-track>div{display:flex;align-items:center;gap:10px;font-size:12px}.death-boxes{display:flex;gap:6px}.death-boxes i{width:20px;height:20px;border:1px solid #ffffff45;border-radius:4px}.death-boxes i.success{background:#4b9d68;border-color:#4b9d68}.death-boxes i.failure{background:#bd4148;border-color:#bd4148}.death-panel .btn{margin-right:7px}
 @media(max-width:560px){.check-controls{grid-template-columns:1fr}.audio-toolbar{align-items:stretch}.audio-volume{justify-content:space-between}.audio-row{gap:7px}.audio-row b{font-size:12px}}
+
+/* Interactive map viewport */
+.map-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar-sep{height:28px;border-left:1px solid var(--line);margin:0 4px}
+.zoom-value{width:76px;background:#15120f;border:1px solid var(--line);border-radius:5px;padding:9px 7px;color:#f0d797;text-align:center;font-weight:700}
+.grid-control{display:flex;align-items:center;gap:7px;color:#d7cbbb;font-size:11px}
+.grid-control input[type=number]{width:66px;background:#15120f;border:1px solid var(--line);border-radius:5px;padding:8px;color:#eee9df}
+.grid-control input[type=color]{width:30px;height:30px;padding:2px;background:#15120f;border:1px solid var(--line);border-radius:5px}
+.grid-control input[type=range]{width:76px;accent-color:var(--gold)}
+.grid-control small{color:var(--muted);font-size:9px}
+.map-stage{position:relative;display:block;overflow:hidden;touch-action:pan-y;cursor:grab}
+.map-stage:active{cursor:grabbing}
+.map-world{position:absolute;left:50%;top:50%;width:max-content;height:max-content;transform-origin:center center;will-change:transform}
+.map-world.grid-on:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,color-mix(in srgb,var(--grid-color) calc(var(--grid-opacity)*100%),transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--grid-color) calc(var(--grid-opacity)*100%),transparent) 1px,transparent 1px);background-size:var(--grid-size) var(--grid-size)}
+.map-world .map-image{display:block;max-width:none;max-height:none;width:auto;height:auto;user-select:none;pointer-events:none}
+.map-world .map-empty{min-width:280px;min-height:220px;display:flex;justify-content:center}
+@media(max-width:650px){.map-toolbar{gap:6px}.grid-control{flex-wrap:wrap}.map-stage{min-height:55vh}.zoom-value{width:62px}}
