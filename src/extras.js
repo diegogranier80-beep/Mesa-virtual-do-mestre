@@ -1,0 +1,35 @@
+export function initExtras(){
+  const $=s=>document.querySelector(s);
+  const sidebar=$('.sidebar'),content=$('.content');
+  const nav=document.createElement('button');nav.className='nav';nav.dataset.target='audio';nav.innerHTML='♫ <span>Biblioteca de áudio</span>';sidebar.insertBefore(nav,sidebar.querySelector('.tools-label'));
+  const view=document.createElement('section');view.className='view';view.id='audio';
+  view.innerHTML='<div class="eyebrow">AMBIENTAÇÃO DA SESSÃO</div><h1>Biblioteca de áudio</h1><p class="muted">Importe arquivos de áudio próprios ou licenciados e organize-os por categoria.</p><div class="panel audio-toolbar"><label class="btn btn-gold file-label">Adicionar áudios<input id="audioUpload" type="file" accept="audio/*" multiple hidden></label><label class="audio-volume">Volume geral <input id="masterVolume" type="range" min="0" max="1" step=".05" value=".75"></label><button class="btn" id="stopAudio">Parar tudo</button><a class="btn" href="https://pocketbard.app/" target="_blank" rel="noopener">Pocket Bard ↗</a></div><div class="audio-categories" id="audioCategories"></div><div class="panel"><div class="section-head"><h2 id="audioCategoryTitle">Ambientes</h2><span class="muted" id="audioCount">0 sons</span></div><div id="audioList" class="audio-list"></div></div><p class="tiny muted">O conteúdo proprietário do Pocket Bard não é copiado. Esta biblioteca aceita arquivos próprios/licenciados; a reprodução sincronizada com jogadores será ligada ao servidor de áudio na etapa online.</p>';
+  content.appendChild(view);
+  const dice=$('#dados .dice-panel');
+  const checks=document.createElement('div');checks.className='check-panel';
+  checks.innerHTML='<h2>Teste de atributo ou perícia</h2><div class="check-controls"><label>Atributo<select id="checkAbility"><option value="FOR">Força</option><option value="DES">Destreza</option><option value="CON">Constituição</option><option value="INT">Inteligência</option><option value="SAB">Sabedoria</option><option value="CAR">Carisma</option></select></label><label>Modificador<input id="checkMod" type="number" value="0"></label><label>Bônus de proficiência<input id="profBonus" type="number" value="2"></label><label class="check-prof"><input id="useProf" type="checkbox"> É proficiente</label><label>Perícia (opcional)<input id="skillName" placeholder="Ex.: Investigação"></label></div><button class="btn btn-gold" id="checkRoll">Rolar teste d20</button><div id="checkBreakdown" class="math-breakdown">1d20 + modificador de atributo</div>';
+  const death=document.createElement('div');death.className='check-panel death-panel';
+  death.innerHTML='<h2>Testes contra a morte</h2><p class="muted">10 ou mais: sucesso. 9 ou menos: fracasso. 1 natural: dois fracassos. 20 natural: recupera 1 PV.</p><div class="death-track"><div><b>Sucessos</b><div id="deathSuccess" class="death-boxes"></div></div><div><b>Fracassos</b><div id="deathFailures" class="death-boxes"></div></div></div><button class="btn btn-danger" id="deathRoll">Rolar teste de morte</button> <button class="btn" id="deathReset">Reiniciar</button><div id="deathMessage" class="math-breakdown">Aguardando rolagem.</div>';
+  dice.append(checks,death);
+  const categories=['Ambientes','Criaturas e monstros','Animais','Combate e armas','Cotidiano','Terror e suspense','Magias e efeitos','Músicas'];
+  const icons=['🌧','🐉','🐺','⚔','🏘','🕯','✨','♫'];
+  let selected=0,items=[],playing=[],master=.75,deathState={success:0,fail:0};
+  function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function drawAudio(){
+    $('#audioCategories').innerHTML=categories.map((c,i)=>'<button class="audio-cat '+(i===selected?'selected':'')+'" data-cat="'+i+'">'+icons[i]+' '+c+' <small>'+items.filter(a=>a.cat===i).length+'</small></button>').join('');
+    $('#audioCategories').querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.cat);drawAudio();});
+    $('#audioCategoryTitle').textContent=categories[selected];
+    const list=items.filter(a=>a.cat===selected);$('#audioCount').textContent=list.length+' sons';
+    $('#audioList').innerHTML=list.length?list.map(a=>'<div class="audio-row"><span>'+icons[selected]+'</span><b>'+esc(a.name)+'</b><button class="btn" data-play="'+a.id+'">▶ Tocar</button><button class="remove" data-remove="'+a.id+'">×</button></div>').join(''):'<p class="empty-line">Nenhum áudio nesta categoria. Adicione arquivos para montar sua biblioteca.</p>';
+    $('#audioList').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const a=items.find(x=>x.id===b.dataset.play);const el=new Audio(a.url);el.volume=master;el.play().catch(()=>{});playing.push(el);el.onended=()=>playing=playing.filter(x=>x!==el);});
+    $('#audioList').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const a=items.find(x=>x.id===b.dataset.remove);if(a)URL.revokeObjectURL(a.url);items=items.filter(x=>x.id!==b.dataset.remove);drawAudio();});
+  }
+  $('#audioUpload').onchange=e=>{Array.from(e.target.files||[]).forEach(file=>{if(file.type.startsWith('audio/'))items.push({id:Math.random().toString(36).slice(2),name:file.name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(file),cat:selected});});e.target.value='';drawAudio();};
+  $('#masterVolume').oninput=e=>{master=Number(e.target.value);playing.forEach(a=>a.volume=master);};
+  $('#stopAudio').onclick=()=>{playing.forEach(a=>{a.pause();a.currentTime=0;});playing=[];};
+  function renderDeath(){$('#deathSuccess').innerHTML=[0,1,2].map(i=>'<i class="'+(i<deathState.success?'success':'')+'"></i>').join('');$('#deathFailures').innerHTML=[0,1,2].map(i=>'<i class="'+(i<deathState.fail?'failure':'')+'"></i>').join('');}
+  $('#checkRoll').onclick=()=>{const ability=$('#checkAbility').value,mod=Number($('#checkMod').value)||0,prof=$('#useProf').checked?(Number($('#profBonus').value)||0):0,d20=Math.floor(Math.random()*20)+1,total=d20+mod+prof,name=$('#skillName').value.trim()||ability;const formula='1d20 ('+d20+') + '+ability+' ('+(mod>=0?'+':'')+mod+')'+(prof?' + Proficiência (+'+prof+')':'');$('#checkBreakdown').textContent=name+': '+formula+' = '+total+(d20===20?' · 20 natural':d20===1?' · 1 natural':'');const result=$('#diceResult');if(result)result.innerHTML='<span>'+total+'</span><small>'+esc(formula)+'</small>';};
+  $('#deathRoll').onclick=()=>{if(deathState.success>=3||deathState.fail>=3)return;const d=Math.floor(Math.random()*20)+1;let msg='';if(d===20)msg='20 natural: recupera 1 PV e encerra os testes.';else if(d===1){deathState.fail=Math.min(3,deathState.fail+2);msg='1 natural: dois fracassos.';}else if(d>=10){deathState.success++;msg='Sucesso (10 ou mais).';}else{deathState.fail++;msg='Fracasso (9 ou menos).';}if(deathState.success===3)msg+=' Três sucessos: estabilizado.';if(deathState.fail===3)msg+=' Três fracassos: morte.';$('#deathMessage').textContent='d20 = '+d+'. '+msg;renderDeath();};
+  $('#deathReset').onclick=()=>{deathState={success:0,fail:0};$('#deathMessage').textContent='Aguardando rolagem.';renderDeath();};
+  drawAudio();renderDeath();
+}
