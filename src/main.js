@@ -1,3 +1,4 @@
+import { initExtras } from './extras.js';
 import './style.css';
 
 const $ = (s, root=document) => root.querySelector(s);
@@ -142,3 +143,4 @@ $('#mapUpload').onchange=e=>{
 };
 $('#mapClear').onclick=()=>{if(state.mapUrl)URL.revokeObjectURL(state.mapUrl);state.mapUrl=null;$('#mapUpload').value='';$('#mapStage').innerHTML='<div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div>';};
 renderDice();renderHistory();renderInitiative();renderEncounters();
+initExtras();
