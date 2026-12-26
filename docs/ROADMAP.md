@@ -17,11 +17,19 @@
 ## Fase 3 — mapa e ferramentas de mesa
 - [ ] Mapa com grade, zoom, pan, camadas e tokens arrastáveis.
 - [ ] Visibilidade de tokens e fichas de monstros controlada pelo Mestre.
+- [x] Protótipo de testes de atributo/perícia com fórmula visível e testes contra a morte locais.
 - [ ] Rolagens compartilhadas e rolagens secretas do Mestre.
 - [ ] Histórico sincronizado e mesas individuais dos participantes.
 - [ ] Calculadora acessível em todas as telas.
 
-## Fase 4 — transmissão e aplicativo
+## Fase 4 — áudio e transmissão
+- [x] Protótipo de biblioteca de áudio local por categorias, com importação de arquivos do Mestre.
+- [ ] Persistir arquivos de áudio no Storage e transmitir playback sincronizado por sala.
+- [ ] Camadas de ambiente, música e efeitos independentes; volume por jogador.
+- [ ] Integração opcional com fontes externas sem copiar conteúdo protegido.
+- [ ] Transmissão de múltiplas telas com uma fonte principal e fontes secundárias.
+
+## Fase 5 — transmissão de tela e aplicativo
 - [ ] Transmissão de tela/câmera/microfone com WebRTC e servidor SFU.
 - [ ] Avaliar áudio do sistema por plataforma e navegador.
 - [ ] Empacotar com Capacitor para Android.
@@ -34,3 +42,7 @@
 - Android: Capacitor.
 
 Não colocar chaves privilegiadas do Supabase no frontend. As permissões devem ser aplicadas no banco por RLS, não apenas escondendo botões na interface.
+
+
+## Sincronização da ficha offline/online
+Ver `docs/ONLINE-SYNC.md`: cache local, fila de alterações, revisão remota, resolução de conflitos e regras Mestre/Jogador. A integração do HTML legado ainda precisa ser implementada e testada.
