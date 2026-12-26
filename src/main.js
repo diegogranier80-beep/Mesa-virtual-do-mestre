@@ -161,7 +161,7 @@ $('#mapClear').onclick=()=>{if(state.mapUrl)URL.revokeObjectURL(state.mapUrl);st
 let zoom=100,panX=0,panY=0,drag=null;
 const stage=$('#mapStage'),world=$('#mapWorld'),zoomInput=$('#zoomValue');
 function applyMapTransform(){
-  world.style.transform=`translate(${panX}px,${panY}px) scale(${zoom/100})`;
+  world.style.transform=`translate(calc(-50% + ${panX}px),calc(-50% + ${panY}px)) scale(${zoom/100})`;
   world.style.setProperty('--grid-size',`${Math.max(1,Number($("#gridSize").value)||70)}px`);
   world.style.setProperty('--grid-opacity',Number($('#gridOpacity').value)/100);
   world.style.setProperty('--grid-color',$('#gridColor').value);
