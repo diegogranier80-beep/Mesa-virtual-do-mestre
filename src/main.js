@@ -72,9 +72,24 @@ $('#app').innerHTML = `
 
     <section class="view" id="mapa">
       <div class="eyebrow">CENÁRIO</div><h1>Mapa da sessão</h1><p class="muted">Abra uma imagem de mapa do seu computador para visualizar durante a sessão.</p>
-      <div class="panel map-tools"><label class="btn btn-gold file-label">Carregar mapa<input id="mapUpload" type="file" accept="image/*" hidden /></label><button class="btn" id="mapClear">Fechar mapa</button><span class="muted">PNG, JPG ou WEBP</span></div>
-      <div class="map-stage" id="mapStage"><div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div></div>
-      <p class="tiny muted">Nesta versão o mapa é apenas visualizado localmente. Grade, tokens, fog of war e sincronização online serão adicionados nas próximas fases.</p>
+      <div class="panel map-tools map-toolbar">
+        <label class="btn btn-gold file-label">Carregar mapa<input id="mapUpload" type="file" accept="image/*" hidden /></label>
+        <button class="btn" id="mapClear">Fechar mapa</button>
+        <span class="toolbar-sep"></span>
+        <button class="btn" id="zoomOut" title="Diminuir zoom">−</button>
+        <input id="zoomValue" class="zoom-value" type="number" min="10" max="1000" step="1" value="100" aria-label="Zoom em porcentagem" />
+        <span class="muted">%</span>
+        <button class="btn" id="zoomIn" title="Aumentar zoom">+</button>
+        <button class="btn" id="zoomStep10">+10</button><button class="btn" id="zoomStep50">+50</button>
+        <button class="btn" id="zoomReset">100%</button>
+        <label class="grid-control">Grade <input id="gridSize" type="number" min="0" max="1000" step="1" value="70" /><small>px por quadrado · 0 desativa</small></label>
+        <label class="grid-control">Opacidade <input id="gridOpacity" type="range" min="0" max="100" value="35" /></label>
+        <label class="grid-control">Cor <input id="gridColor" type="color" value="#ffffff" /></label>
+      </div>
+      <div class="map-stage" id="mapStage" tabindex="0" aria-label="Área do mapa; arraste com botão direito ou botão do meio para mover">
+        <div class="map-world" id="mapWorld"><div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div></div>
+      </div>
+      <p class="tiny muted">Zoom de 10% a 1000%, com ajustes de 10%, 50% ou valor manual. Arraste com o botão direito/do meio para mover o mapa. A grade pode ser redimensionada livremente; valores maiores criam menos quadrados. Os controles de câmera estão preparados para sincronização com jogadores quando a transmissão online for implementada.</p>
     </section>
 
     <section class="view" id="notas">
@@ -139,8 +154,34 @@ $('#mapUpload').onchange=e=>{
   const f=e.target.files?.[0];if(!f)return;
   if(state.mapUrl)URL.revokeObjectURL(state.mapUrl);
   state.mapUrl=URL.createObjectURL(f);
-  $('#mapStage').innerHTML=`<img class="map-image" src="${state.mapUrl}" alt="Mapa carregado" />`;
+  $('#mapWorld').innerHTML=`<img class="map-image" src="${state.mapUrl}" alt="Mapa carregado" />`;
+  applyMapTransform();
 };
-$('#mapClear').onclick=()=>{if(state.mapUrl)URL.revokeObjectURL(state.mapUrl);state.mapUrl=null;$('#mapUpload').value='';$('#mapStage').innerHTML='<div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div>';};
+$('#mapClear').onclick=()=>{if(state.mapUrl)URL.revokeObjectURL(state.mapUrl);state.mapUrl=null;$('#mapUpload').value='';$('#mapWorld').innerHTML='<div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div>';zoom=100;panX=0;panY=0;applyMapTransform();};
+let zoom=100,panX=0,panY=0,drag=null;
+const stage=$('#mapStage'),world=$('#mapWorld'),zoomInput=$('#zoomValue');
+function applyMapTransform(){
+  world.style.transform=`translate(${panX}px,${panY}px) scale(${zoom/100})`;
+  world.style.setProperty('--grid-size',`${Math.max(1,Number($("#gridSize").value)||70)}px`);
+  world.style.setProperty('--grid-opacity',Number($('#gridOpacity').value)/100);
+  world.style.setProperty('--grid-color',$('#gridColor').value);
+  world.classList.toggle('grid-on',Number($('#gridSize').value)>0);
+  zoomInput.value=String(zoom);
+}
+function setZoom(v){zoom=Math.max(10,Math.min(1000,Math.round(Number(v)||100)));applyMapTransform();}
+$('#zoomOut').onclick=()=>setZoom(zoom-10);$('#zoomIn').onclick=()=>setZoom(zoom+10);
+$('#zoomStep10').onclick=()=>setZoom(zoom+10);$('#zoomStep50').onclick=()=>setZoom(zoom+50);
+$('#zoomReset').onclick=()=>{panX=0;panY=0;setZoom(100);};
+zoomInput.onchange=()=>setZoom(zoomInput.value);
+['gridSize','gridOpacity','gridColor'].forEach(id=>$('#'+id).addEventListener('input',applyMapTransform));
+stage.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom+(e.deltaY<0?10:-10));},{passive:false});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('pointerdown',e=>{
+  if(e.button!==1&&e.button!==2)return;
+  drag={x:e.clientX,y:e.clientY,px:panX,py:panY};stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove',e=>{if(!drag)return;panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;applyMapTransform();});
+stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
+applyMapTransform();
 renderDice();renderHistory();renderInitiative();renderEncounters();
 initExtras();
