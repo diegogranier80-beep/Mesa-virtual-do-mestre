@@ -1,0 +1,9 @@
+{
+  "name": "Mesa Virtual do Mestre",
+  "short_name": "Mesa do Mestre",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#15120f",
+  "theme_color": "#15120f"
+}
