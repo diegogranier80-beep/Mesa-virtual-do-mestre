@@ -21,6 +21,7 @@ const state = {
   tokens: store.get('mapTokens', [])
 };
 state.tokens=state.tokens.map(t=>({...t,type:t.type||'player',onMap:t.onMap??true,ac:t.ac??10,hp:t.hp??10,maxHP:t.maxHP??10,stealth:t.stealth??true}));
+let editorZoom=1;
 const dieTypes = [4,6,8,10,12,20,100];
 let selectedDie = 20;
 let quantity = 1;
@@ -237,8 +238,7 @@ function renderPlacedObjects(){
  const snapPosition=(p,x,y)=>{
   if(snapMode==='off')return{x,y};
   const others=state.placedMapObjects.filter(q=>q!==p),threshold=Math.max(10,grid*.2);
-  let xx=snapMode==='grid'?Math.round(x/grid)*grid:x;
-  let yy=snapMode==='grid'?Math.round(y/grid)*grid:y;
+  let xx=snapMode==='grid'?Math.round(x/grid)*grid:x,yy=snapMode==='grid'?Math.round(y/grid)*grid:y;
   const xs=[],ys=[];
   others.forEach(q=>{xs.push(q.x,q.x+q.w);ys.push(q.y,q.y+q.h);});
   const nearest=(v,arr)=>{let out=v,d=threshold;arr.forEach(a=>{const n=Math.abs(a-v);if(n<d){out=a;d=n;}});return out;};
@@ -246,14 +246,25 @@ function renderPlacedObjects(){
   if(snapMode==='grid'){xx=nearest(xx-p.w,xs)+p.w;yy=nearest(yy-p.h,ys)+p.h;}
   return{x:xx,y:yy};
  };
+ const zoom=()=>Math.max(.01,Number(editorZoom)||1);
+ const selectItem=(p,el)=>{
+  state.placedMapObjects.forEach(q=>q.selected=q===p);
+  world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));
+ };
+ const bindDrag=(handle,onMove,onDone)=>{
+  const move=e=>{if(e.pointerId!==handle._pid)return;onMove(e);};
+  const done=e=>{if(e.pointerId!==handle._pid)return;document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',done);document.removeEventListener('pointercancel',done);onDone?.();};
+  document.addEventListener('pointermove',move);document.addEventListener('pointerup',done);document.addEventListener('pointercancel',done);
+ };
  state.placedMapObjects.forEach(p=>{
   const o=getObject(p);if(!o)return;
-  p.w=Math.max(12,Number(p.w)||grid);p.h=Math.max(12,Number(p.h)||grid);p.rotation=Number(p.rotation)||0;
+  p.x=Number(p.x)||0;p.y=Number(p.y)||0;p.w=Math.max(12,Number(p.w)||grid);p.h=Math.max(12,Number(p.h)||grid);p.rotation=Number(p.rotation)||0;
   p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;
   const wall=o.category==='Paredes',horizontal=p.w>=p.h;
   if(wall){if(horizontal)p.h=grid;else p.w=grid;}
   const el=document.createElement('div');el.className='placed-object'+(p.selected?' selected':'');
-  el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';el.style.transform='rotate('+p.rotation+'deg)';el.title=o.name;
+  Object.assign(el.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px',transform:'rotate('+p.rotation+'deg)'});
+  el.title=o.name;
   const visual=document.createElement('div');visual.className='placed-object-visual';
   if(o.image){
    if(p.imageMode==='repeat'){visual.style.backgroundImage='url("'+o.image+'")';visual.style.backgroundRepeat='repeat';visual.style.backgroundSize=(p.tileW||grid)+'px '+(p.tileH||grid)+'px';}
@@ -273,71 +284,55 @@ function renderPlacedObjects(){
   mode.addEventListener('pointerdown',e=>e.stopPropagation());
   mode.addEventListener('change',e=>{p.imageMode=e.target.value;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
   el.appendChild(mode);
-  const handle=(cls,title)=>{const h=document.createElement('i');h.className=cls;h.title=title;return h;};
+  const handle=(cls,title)=>{const h=document.createElement('i');h.className=cls;h.title=title;h.draggable=false;return h;};
   const dirs=wall?(horizontal?['e','w']:['n','s']):['n','s','e','w','ne','nw','se','sw'];
   dirs.forEach(dir=>{
    const h=handle('resize-handle handle-'+dir,'Arraste para redimensionar');
    h.addEventListener('pointerdown',e=>{
-    e.preventDefault();e.stopPropagation();selectItem();
-    const sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,ow=p.w,oh=p.h,rad=p.rotation*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad),pid=e.pointerId;
-    h.setPointerCapture(pid);
-    const move=ev=>{
-     if(ev.pointerId!==pid)return;
-     const dx=((ev.clientX-sx)/(editorZoom||1))*cos+((ev.clientY-sy)/(editorZoom||1))*sin;
-     const dy=-((ev.clientX-sx)/(editorZoom||1))*sin+((ev.clientY-sy)/(editorZoom||1))*cos;
-     let x=ox,y=oy,w=ow,hh=oh;
+    if(e.button!==0)return;e.preventDefault();e.stopPropagation();selectItem(p,el);
+    const pid=e.pointerId,sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,ow=p.w,oh=p.h,rad=p.rotation*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
+    h._pid=pid;
+    bindDrag(h,ev=>{
+     const sxScreen=(ev.clientX-sx)/zoom(),syScreen=(ev.clientY-sy)/zoom();
+     const dx=sxScreen*cos+syScreen*sin,dy=-sxScreen*sin+syScreen*cos;
+     let w=ow,hg=oh;
      if(dir.includes('e'))w=Math.max(12,ow+dx);
-     if(dir.includes('s'))hh=Math.max(12,oh+dy);
-     if(dir.includes('w')){w=Math.max(12,ow-dx);x=ox+ow-w;}
-     if(dir.includes('n')){hh=Math.max(12,oh-dy);y=oy+oh-hh;}
-     if(wall){if(horizontal){hh=grid;y=oy;}else{w=grid;x=ox;}}
-     Object.assign(p,{x,y,w,h:hh});
-     Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:hh+'px'});
-    };
-    const done=ev=>{if(ev.pointerId!==pid)return;h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',done);h.removeEventListener('pointercancel',done);store.set('placedMapObjects',state.placedMapObjects);};
-    h.addEventListener('pointermove',move);h.addEventListener('pointerup',done);h.addEventListener('pointercancel',done);
-   });el.appendChild(h);
+     if(dir.includes('w'))w=Math.max(12,ow-dx);
+     if(dir.includes('s'))hg=Math.max(12,oh+dy);
+     if(dir.includes('n'))hg=Math.max(12,oh-dy);
+     if(wall){if(horizontal)hg=grid;else w=grid;}
+     const shiftLocalX=dir.includes('w')?ow-w:0,shiftLocalY=dir.includes('n')?oh-hg:0;
+     const x=ox+shiftLocalX*cos-shiftLocalY*sin,y=oy+shiftLocalX*sin+shiftLocalY*cos;
+     Object.assign(p,{x,y,w,h:hg});
+     Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:hg+'px'});
+    },()=>store.set('placedMapObjects',state.placedMapObjects));
+   });
+   el.appendChild(h);
   });
   const rot=handle('rotate-handle','Arraste para girar');rot.textContent='↻';
   rot.addEventListener('pointerdown',e=>{
-   e.preventDefault();e.stopPropagation();selectItem();
+   if(e.button!==0)return;e.preventDefault();e.stopPropagation();selectItem(p,el);
    const rect=el.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
-   const start=Math.atan2(e.clientY-cy,e.clientX-cx),initial=p.rotation,pid=e.pointerId;
-   rot.setPointerCapture(pid);
-   const move=ev=>{
-    if(ev.pointerId!==pid)return;
+   const start=Math.atan2(e.clientY-cy,e.clientX-cx),initial=p.rotation;rot._pid=e.pointerId;
+   bindDrag(rot,ev=>{
     const now=Math.atan2(ev.clientY-cy,ev.clientX-cx);
     let angle=initial+(now-start)*180/Math.PI;
     if(ev.shiftKey)angle=Math.round(angle/15)*15;
     p.rotation=angle;el.style.transform='rotate('+angle+'deg)';
-   };
-   const done=ev=>{if(ev.pointerId!==pid)return;rot.removeEventListener('pointermove',move);rot.removeEventListener('pointerup',done);rot.removeEventListener('pointercancel',done);store.set('placedMapObjects',state.placedMapObjects);};
-   rot.addEventListener('pointermove',move);rot.addEventListener('pointerup',done);rot.addEventListener('pointercancel',done);
-  });el.appendChild(rot);
-  function selectItem(){
-   state.placedMapObjects.forEach(q=>q.selected=false);p.selected=true;
-   world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));
-  }
+   },()=>store.set('placedMapObjects',state.placedMapObjects));
+  });
+  el.appendChild(rot);
   el.addEventListener('pointerdown',e=>{
-   if(e.target.closest('.resize-handle,.rotate-handle,.placed-image-mode')||e.button!==0)return;
-   e.preventDefault();e.stopPropagation();selectItem();
-   const sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,pid=e.pointerId;let moved=false;
-   el.setPointerCapture(pid);el.classList.add('is-dragging');
-   const move=ev=>{
-    if(ev.pointerId!==pid)return;
-    const dx=(ev.clientX-sx)/(editorZoom||1),dy=(ev.clientY-sy)/(editorZoom||1);
-    if(Math.abs(dx)+Math.abs(dy)>1)moved=true;
+   if(e.button!==0||e.target.closest('.resize-handle,.rotate-handle,.placed-image-mode'))return;
+   e.preventDefault();e.stopPropagation();selectItem(p,el);
+   const pid=e.pointerId,sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y;el.classList.add('is-dragging');el._dragPid=pid;
+   bindDrag(el,ev=>{
+    const dx=(ev.clientX-sx)/zoom(),dy=(ev.clientY-sy)/zoom();
     const pos=snapPosition(p,ox+dx,oy+dy);p.x=pos.x;p.y=pos.y;
     el.style.left=p.x+'px';el.style.top=p.y+'px';
-   };
-   const done=ev=>{
-    if(ev.pointerId!==pid)return;
-    el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',done);el.removeEventListener('pointercancel',done);
-    el.classList.remove('is-dragging');if(moved)store.set('placedMapObjects',state.placedMapObjects);
-   };
-   el.addEventListener('pointermove',move);el.addEventListener('pointerup',done);el.addEventListener('pointercancel',done);
+   },()=>{el.classList.remove('is-dragging');store.set('placedMapObjects',state.placedMapObjects);});
   });
-  el.addEventListener('contextmenu',e=>{e.preventDefault();selectItem();});
+  el.addEventListener('contextmenu',e=>{e.preventDefault();selectItem(p,el);});
   world.appendChild(el);
  });
 }
@@ -388,7 +383,7 @@ function initMapCreation(){
  $('#createMapSave').onclick=()=>{store.set('editorMapImage',state.editorMapImage);store.set('mapObjects',state.mapObjects);store.set('placedMapObjects',state.placedMapObjects);$('#createMapStatus').textContent='Projeto salvo neste dispositivo';};
  $('#toggleObjectLibrary').onclick=()=>$('.editor-object-library').classList.toggle('library-collapsed');
  $('#exitEditorFullscreen').onclick=()=>navigate('inicio');
- const editorStage=$('#createMapStage'),editorWorld=$('#createMapWorld');let editorZoom=1,editorPan=null;
+ const editorStage=$('#createMapStage'),editorWorld=$('#createMapWorld');let editorPan=null;
  const setEditorZoom=(next,anchorX=editorStage.clientWidth/2,anchorY=editorStage.clientHeight/2)=>{
   const value=Math.max(.25,Math.min(3,Math.round(next*100)/100));
   const mapX=(editorStage.scrollLeft+anchorX)/editorZoom,mapY=(editorStage.scrollTop+anchorY)/editorZoom;
