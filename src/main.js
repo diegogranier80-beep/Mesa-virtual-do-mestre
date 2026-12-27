@@ -325,7 +325,7 @@ function renderPlacedObjects(){
   el.addEventListener('pointerdown',e=>{
    if(e.button!==0||e.target.closest('.resize-handle,.rotate-handle,.placed-image-mode'))return;
    e.preventDefault();e.stopPropagation();selectItem(p,el);
-   const pid=e.pointerId,sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y;el.classList.add('is-dragging');el._dragPid=pid;
+   const pid=e.pointerId,sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y;el.classList.add('is-dragging');el._pid=pid;
    bindDrag(el,ev=>{
     const dx=(ev.clientX-sx)/zoom(),dy=(ev.clientY-sy)/zoom();
     const pos=snapPosition(p,ox+dx,oy+dy);p.x=pos.x;p.y=pos.y;
