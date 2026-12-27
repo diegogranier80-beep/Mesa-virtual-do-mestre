@@ -772,8 +772,6 @@ stage.addEventListener('pointermove',e=>{
 });
 const stopMapPan=e=>{if(!drag||(e.pointerId!==undefined&&drag.pointerId!==e.pointerId))return;drag=null;};
 stage.addEventListener('pointerup',stopMapPan);stage.addEventListener('pointercancel',stopMapPan);stage.addEventListener('lostpointercapture',stopMapPan);
-applyMapTransform();});
-stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
 applyMapTransform();
 renderObjectCategories();renderObjectLibrary();renderCreatedObjects();initMapCreation();setMapMode('master');
 renderDice();renderHistory();renderInitiative();renderEncounters();
