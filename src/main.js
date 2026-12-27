@@ -182,6 +182,7 @@ function seedStarterCatalog(){
  }
  store.set('mapObjects',state.mapObjects);
 }
+seedStarterCatalog();
 let activeTextureCategory='Chão',selectedTexture=null,customTextures=[],mapMode='master',selectedToken=null,activeTokenTab='players';
 function setMapMode(mode){
  mapMode=mode;$('#editorMode').classList.toggle('tool-active',mode==='master');$('#playerMode').classList.toggle('tool-active',mode==='player');
