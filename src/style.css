@@ -317,3 +317,11 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .editor-shortcut-guide{display:flex;flex-wrap:wrap;gap:6px;padding:7px 10px;margin:0 0 8px;border:1px solid #ffffff18;border-radius:5px;background:#15120f;color:#bdb09c;font-size:10px}
 .editor-shortcut-guide kbd{padding:2px 5px;border:1px solid #766344;border-radius:3px;background:#282116;color:#f1d69b;font:inherit}
 @media(max-width:650px){.editor-shortcut-guide{font-size:9px}}
+
+
+/* Interação direta: qualquer ponto do corpo do item inicia o movimento */
+.placed-object{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.placed-object.is-dragging{cursor:grabbing;z-index:20;filter:brightness(1.08);outline:1px solid #f0d18d;box-shadow:0 8px 22px #0008}
+.placed-object-visual{pointer-events:none}
+.placed-object .resize-handle,.placed-object .rotate-handle{touch-action:none}
+.create-map-stage{user-select:none;-webkit-user-select:none}
