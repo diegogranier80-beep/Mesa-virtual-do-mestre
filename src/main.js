@@ -12,7 +12,9 @@ const state = {
   initiative: store.get('initiative', []),
   encounters: store.get('encounters', []),
   history: store.get('history', []),
-  mapUrl: null
+  mapUrl: null,
+  walls: store.get('mapWalls', []),
+  lights: store.get('mapLights', [])
 };
 const dieTypes = [4,6,8,10,12,20,100];
 let selectedDie = 20;
@@ -85,6 +87,13 @@ $('#app').innerHTML = `
         <label class="grid-control">Grade <input id="gridSize" type="number" min="0" max="1000" step="1" value="70" /><small>px por quadrado · 0 desativa</small></label>
         <label class="grid-control">Opacidade <input id="gridOpacity" type="range" min="0" max="100" value="35" /></label>
         <label class="grid-control">Cor <input id="gridColor" type="color" value="#ffffff" /></label>
+        <span class="toolbar-sep"></span>
+        <button class="btn" id="wallTool" type="button">▱ Marcar parede</button>
+        <button class="btn" id="lightTool" type="button">✦ Colocar luz</button>
+        <label class="grid-control">Alcance da luz <input id="lightRadius" type="number" min="1" max="100" value="6" /> m</label>
+        <label class="grid-control">Prévia <select id="visionMode"><option value="master">Mestre — mapa normal</option><option value="players">Jogadores — visão escura</option></select></label>
+        <button class="btn" id="clearWalls" type="button">Limpar paredes</button>
+        <button class="btn" id="clearLights" type="button">Limpar luzes</button>
       </div>
       <div class="map-stage" id="mapStage" tabindex="0" aria-label="Área do mapa; arraste com botão direito ou botão do meio para mover">
         <div class="map-world" id="mapWorld"><div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div></div>
@@ -154,7 +163,8 @@ $('#mapUpload').onchange=e=>{
   const f=e.target.files?.[0];if(!f)return;
   if(state.mapUrl)URL.revokeObjectURL(state.mapUrl);
   state.mapUrl=URL.createObjectURL(f);
-  $('#mapWorld').innerHTML=`<img class="map-image" src="${state.mapUrl}" alt="Mapa carregado" />`;
+  $('#mapWorld').innerHTML=`<img class="map-image" src="${state.mapUrl}" alt="Mapa carregado" /><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas>`;
+  $('#mapWorld').querySelector('.map-image').addEventListener('load',()=>{setupVisionCanvas();applyMapTransform();});
   applyMapTransform();
 };
 $('#mapClear').onclick=()=>{if(state.mapUrl)URL.revokeObjectURL(state.mapUrl);state.mapUrl=null;$('#mapUpload').value='';$('#mapWorld').innerHTML='<div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div>';zoom=100;panX=0;panY=0;applyMapTransform();};
@@ -173,9 +183,92 @@ $('#zoomOut').onclick=()=>setZoom(zoom-10);$('#zoomIn').onclick=()=>setZoom(zoom
 $('#zoomStep10').onclick=()=>setZoom(zoom+10);$('#zoomStep50').onclick=()=>setZoom(zoom+50);
 $('#zoomReset').onclick=()=>{panX=0;panY=0;setZoom(100);};
 zoomInput.onchange=()=>setZoom(zoomInput.value);
-['gridSize','gridOpacity','gridColor'].forEach(id=>$('#'+id).addEventListener('input',applyMapTransform));
+['gridSize','gridOpacity','gridColor'].forEach(id=>$('#'+id).addEventListener('input',()=>{applyMapTransform();renderVision();}));
 stage.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom+(e.deltaY<0?10:-10));},{passive:false});
 stage.addEventListener('contextmenu',e=>e.preventDefault());
+
+let mapTool='pan', wallStart=null, wallPreview=null;
+const wallTool=$('#wallTool'),lightTool=$('#lightTool'),visionMode=$('#visionMode');
+function setMapTool(tool){
+  mapTool=mapTool===tool?'pan':tool;
+  wallTool.classList.toggle('tool-active',mapTool==='wall');
+  lightTool.classList.toggle('tool-active',mapTool==='light');
+  stage.classList.toggle('wall-cursor',mapTool==='wall');
+  stage.classList.toggle('light-cursor',mapTool==='light');
+}
+wallTool.onclick=()=>setMapTool('wall');
+lightTool.onclick=()=>setMapTool('light');
+$('#clearWalls').onclick=()=>{state.walls=[];store.set('mapWalls',state.walls);renderVision();};
+$('#clearLights').onclick=()=>{state.lights=[];store.set('mapLights',state.lights);renderVision();};
+visionMode.onchange=renderVision;
+$('#lightRadius').oninput=renderVision;
+function setupVisionCanvas(){
+  const img=$('#mapWorld .map-image'),canvas=$('#visionCanvas');
+  if(!img||!canvas)return;
+  canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+  canvas.style.width=img.naturalWidth+'px';canvas.style.height=img.naturalHeight+'px';
+  renderVision();
+}
+function segmentHitsRect(x1,y1,x2,y2,r){
+  let t0=0,t1=1,dx=x2-x1,dy=y2-y1;
+  const p=[-dx,dx,-dy,dy],q=[x1-r.x,r.x+r.w-x1,y1-r.y,r.y+r.h-y1];
+  for(let i=0;i<4;i++){
+    if(Math.abs(p[i])<1e-9){if(q[i]<0)return false;}
+    else{const t=q[i]/p[i];if(p[i]<0){if(t>t1)return false;t0=Math.max(t0,t);}else{if(t<t0)return false;t1=Math.min(t1,t);}}
+  }
+  return t0<=t1;
+}
+function renderVision(){
+  const canvas=$('#visionCanvas'),img=$('#mapWorld .map-image');
+  if(!canvas||!img||!img.naturalWidth)return;
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  const playerView=visionMode.value==='players';
+  if(playerView){
+    ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect(0,0,w,h);
+    const cell=Math.max(8,Number($('#gridSize').value)||70);
+    const radius=Math.max(1,Math.min(100,Number($('#lightRadius').value)||6))*cell;
+    ctx.globalCompositeOperation='destination-out';
+    for(const light of state.lights){
+      const minX=Math.max(0,Math.floor((light.x-radius)/cell)),maxX=Math.min(Math.ceil(w/cell),Math.ceil((light.x+radius)/cell));
+      const minY=Math.max(0,Math.floor((light.y-radius)/cell)),maxY=Math.min(Math.ceil(h/cell),Math.ceil((light.y+radius)/cell));
+      for(let gy=minY;gy<maxY;gy++)for(let gx=minX;gx<maxX;gx++){
+        const x=gx*cell+cell/2,y=gy*cell+cell/2;
+        if(Math.hypot(x-light.x,y-light.y)>radius)continue;
+        if(state.walls.some(r=>segmentHitsRect(light.x,light.y,x,y,r)))continue;
+        ctx.fillRect(gx*cell,gy*cell,cell,cell);
+      }
+    }
+    ctx.globalCompositeOperation='source-over';
+  } else {
+    state.walls.forEach(r=>{ctx.fillStyle='rgba(180,55,55,.22)';ctx.strokeStyle='#e46a62';ctx.lineWidth=Math.max(2,w/700);ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeRect(r.x,r.y,r.w,r.h);});
+    state.lights.forEach(l=>{ctx.beginPath();ctx.arc(l.x,l.y,Math.max(5,w/180),0,Math.PI*2);ctx.fillStyle='#f2ce75';ctx.fill();ctx.strokeStyle='#5a3e16';ctx.lineWidth=2;ctx.stroke();});
+    if(wallPreview){ctx.fillStyle='rgba(220,90,75,.2)';ctx.strokeStyle='#f08b7f';ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.fillRect(wallPreview.x,wallPreview.y,wallPreview.w,wallPreview.h);ctx.strokeRect(wallPreview.x,wallPreview.y,wallPreview.w,wallPreview.h);ctx.setLineDash([]);}
+  }
+}
+function mapPoint(e){
+  const rect=world.getBoundingClientRect(),scale=zoom/100,img=$('#mapWorld .map-image');
+  return {x:Math.max(0,Math.min(img.naturalWidth,(e.clientX-rect.left)/scale)),y:Math.max(0,Math.min(img.naturalHeight,(e.clientY-rect.top)/scale))};
+}
+stage.addEventListener('pointerdown',e=>{
+  if(e.button!==0||mapTool==='pan'||!$('#mapWorld .map-image'))return;
+  e.preventDefault();stage.setPointerCapture(e.pointerId);
+  const p=mapPoint(e);
+  if(mapTool==='wall'){wallStart=p;wallPreview={x:p.x,y:p.y,w:0,h:0};renderVision();}
+  else if(mapTool==='light'){state.lights.push({x:p.x,y:p.y});store.set('mapLights',state.lights);renderVision();setMapTool('pan');}
+});
+stage.addEventListener('pointermove',e=>{
+  if(!wallStart)return;
+  const p=mapPoint(e),x=Math.min(wallStart.x,p.x),y=Math.min(wallStart.y,p.y);
+  wallPreview={x,y,w:Math.abs(p.x-wallStart.x),h:Math.abs(p.y-wallStart.y)};renderVision();
+});
+function finishWall(){
+  if(!wallStart||!wallPreview)return;
+  if(wallPreview.w>3&&wallPreview.h>3){state.walls.push({...wallPreview});store.set('mapWalls',state.walls);}
+  wallStart=null;wallPreview=null;renderVision();
+}
+stage.addEventListener('pointerup',finishWall);
+stage.addEventListener('pointercancel',finishWall);
 stage.addEventListener('pointerdown',e=>{
   if(e.button!==1&&e.button!==2)return;
   drag={x:e.clientX,y:e.clientY,px:panX,py:panY};stage.setPointerCapture(e.pointerId);
