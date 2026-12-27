@@ -207,7 +207,12 @@ function renderMapTokens(){
  const cell=Math.max(8,Number($('#gridSize').value)||70);
  state.tokens.filter(t=>t.onMap&&(mapMode==='master'||(!t.stealth&&((t.type||'player')==='player'||tokenCanSeePoint((Number(t.x)||0)+cell/2,(Number(t.y)||0)+cell/2))))).forEach(t=>{
   const wrap=document.createElement('div');wrap.className='map-token-wrap';wrap.style.left=t.x+'px';wrap.style.top=t.y+'px';
-  const b=document.createElement('button');b.className='map-token'+(selectedToken===t.id?' selected':'')+(t.stealth?' token-stealth':'');b.textContent=(t.name||'?').slice(0,1).toUpperCase();b.title=(t.name||'Token')+(t.stealth?' · Furtivo':'');
+  const b=document.createElement('button');b.className='map-token'+(selectedToken===t.id?' selected':'')+(t.stealth?' token-stealth':'');b.title=(t.name||'Token')+(t.stealth?' · Furtivo':'');b.setAttribute('aria-label',t.name||'Token');
+  const portrait=document.createElement('span');portrait.className='map-token-portrait';
+  const portraitUrl=typeof t.image==='string'&&t.image.startsWith('data:image/')?t.image:(typeof t.portrait==='string'&&t.portrait.startsWith('data:image/')?t.portrait:'');
+  if(portraitUrl){const portraitImage=document.createElement('img');portraitImage.src=portraitUrl;portraitImage.alt='';portrait.appendChild(portraitImage);}else portrait.textContent=(t.name||'?').slice(0,1).toUpperCase();
+  const frame=document.createElement('img');frame.className='map-token-frame';frame.src='/assets/token-frame.webp';frame.alt='';frame.draggable=false;
+  b.append(portrait,frame);
   const stats=document.createElement('div');stats.className='token-map-stats';
   const acBlock=document.createElement('div');acBlock.className='token-stat-line';const acLabel=document.createElement('small');acLabel.textContent='CA '+(t.ac??10);const acTrack=document.createElement('div');acTrack.className='token-hp-track token-ac-track';const acFill=document.createElement('i');acFill.style.width=Math.min(100,Math.max(0,(Number(t.ac)||0)/30*100))+'%';acTrack.append(acFill);acBlock.append(acLabel,acTrack);
   const hpBlock=document.createElement('div');hpBlock.className='token-stat-line';const max=Math.max(1,Number(t.maxHP)||1),current=Math.max(0,Number(t.hp)||0);const hpLabel=document.createElement('small');hpLabel.textContent='PV '+current+'/'+max;const hp=document.createElement('div');hp.className='token-hp-track';const fill=document.createElement('i');fill.style.width=Math.min(100,current/max*100)+'%';hp.append(fill);hpBlock.append(hpLabel,hp);
