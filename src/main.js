@@ -147,9 +147,9 @@ function renderMapTokens(){
   const wrap=document.createElement('div');wrap.className='map-token-wrap';wrap.style.left=t.x+'px';wrap.style.top=t.y+'px';
   const b=document.createElement('button');b.className='map-token'+(selectedToken===t.id?' selected':'');b.textContent=t.name.slice(0,1).toUpperCase();b.title=t.name;
   const stats=document.createElement('div');stats.className='token-map-stats';
-  const ac=document.createElement('span');ac.className='token-ac';ac.textContent='CA '+(t.ac??10);
-  const hp=document.createElement('div');hp.className='token-hp-track';const fill=document.createElement('i');const max=Math.max(1,Number(t.maxHP)||1),current=Math.max(0,Number(t.hp)||0);fill.style.width=Math.min(100,current/max*100)+'%';hp.append(fill);const hpLabel=document.createElement('small');hpLabel.textContent='PV '+current+'/'+max;
-  stats.append(ac,hp,hpLabel);wrap.append(b,stats);
+  const acBlock=document.createElement('div');acBlock.className='token-stat-line';const acLabel=document.createElement('small');acLabel.textContent='CA '+(t.ac??10);const acTrack=document.createElement('div');acTrack.className='token-hp-track token-ac-track';const acFill=document.createElement('i');acFill.style.width=Math.min(100,Math.max(0,(Number(t.ac)||0)/30*100))+'%';acTrack.append(acFill);acBlock.append(acLabel,acTrack);
+  const hpBlock=document.createElement('div');hpBlock.className='token-stat-line';const max=Math.max(1,Number(t.maxHP)||1),current=Math.max(0,Number(t.hp)||0);const hpLabel=document.createElement('small');hpLabel.textContent='PV '+current+'/'+max;const hp=document.createElement('div');hp.className='token-hp-track';const fill=document.createElement('i');fill.style.width=Math.min(100,current/max*100)+'%';hp.append(fill);hpBlock.append(hpLabel,hp);
+  stats.append(acBlock,hpBlock);wrap.append(b,stats);
   b.addEventListener('pointerdown',e=>{if(mapMode!=='player')return;e.stopPropagation();selectedToken=t.id;const start=mapPoint(e),origin={x:t.x,y:t.y};b.setPointerCapture(e.pointerId);const move=ev=>{const p=mapPoint(ev);t.x=Math.max(0,origin.x+p.x-start.x);t.y=Math.max(0,origin.y+p.y-start.y);wrap.style.left=t.x+'px';wrap.style.top=t.y+'px';};const end=()=>{b.removeEventListener('pointermove',move);store.set('mapTokens',state.tokens);renderTokenLists();};b.addEventListener('pointermove',move);b.addEventListener('pointerup',end,{once:true});});
   layer.appendChild(wrap);
  });
