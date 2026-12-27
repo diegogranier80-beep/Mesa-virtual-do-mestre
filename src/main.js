@@ -171,16 +171,15 @@ const starterCatalog=[
 ];
 function seedStarterCatalog(){
  const existing=new Map(state.mapObjects.map(o=>[o.id,o]));
- for(const item of starterCatalog){
+ const legacyFloors=state.mapObjects.filter(o=>/^floor-[0-3]$/.test(o.id));
+ for(let index=0;index<starterCatalog.length;index++){
+  const item=starterCatalog[index];
   const [id,name,category,kind,bg,mid,detail,imageMode]=item;
   const asset={id,name,category,kind,image:builtinImage(kind,bg,mid,detail),imageMode,moveStep:1,width:category==='Paredes'?3:1,height:category==='Paredes'?1:1,hitbox:category==='Paredes'?{x:0,y:0,w:100,h:100}:null,builtin:true};
   if(existing.has(id)) Object.assign(existing.get(id),asset);
+  else if(index<4 && legacyFloors[index]) Object.assign(legacyFloors[index],{...asset,id:legacyFloors[index].id});
   else state.mapObjects.push(asset);
  }
- // Upgrade the four original floor examples in place without duplicating them.
- const legacy=state.mapObjects.filter(o=>/^floor-[0-3]$/.test(o.id));
- const replacements=starterCatalog.slice(0,4);
- legacy.forEach((o,i)=>{if(replacements[i]){const a=replacements[i];Object.assign(o,{name:a[1],category:a[2],kind:a[3],image:builtinImage(a[3],a[4],a[5],a[6]),imageMode:a[7],moveStep:1,width:1,height:1,builtin:true});}});
  store.set('mapObjects',state.mapObjects);
 }
 let activeTextureCategory='Chão',selectedTexture=null,customTextures=[],mapMode='master',selectedToken=null,activeTokenTab='players';
