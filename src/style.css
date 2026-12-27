@@ -325,3 +325,12 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .placed-object-visual{pointer-events:none}
 .placed-object .resize-handle,.placed-object .rotate-handle{touch-action:none}
 .create-map-stage{user-select:none;-webkit-user-select:none}
+
+
+/* Controles diretos pelo mouse: selecionou, aparecem as alças de tamanho e rotação. */
+.placed-object.selected .resize-handle{display:block!important}
+.placed-object.selected .rotate-handle{display:block!important}
+.placed-object .rotate-handle{top:-34px;width:24px;height:24px;line-height:20px}
+.placed-object.selected{outline:1px solid #f0d18d}
+.placed-object{cursor:grab}
+.placed-object.is-dragging{cursor:grabbing}
