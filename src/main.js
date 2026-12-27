@@ -1,4 +1,5 @@
 import { initExtras } from './extras.js';
+import { createCampaignRecord, normalizeWorkspace } from './campaign-model.js';
 import './style.css';
 
 const $ = (s, root=document) => root.querySelector(s);
@@ -19,7 +20,8 @@ const state = {
   editorMapImage: store.get('editorMapImage', null),
   walls: store.get('mapWalls', []),
   lights: store.get('mapLights', []),
-  tokens: store.get('mapTokens', [])
+  tokens: store.get('mapTokens', []),
+  workspace: normalizeWorkspace(store.get('workspace', null))
 };
 state.tokens=state.tokens.map(t=>({...t,type:t.type||'player',onMap:t.onMap??true,ac:t.ac??10,hp:t.hp??10,maxHP:t.maxHP??10,stealth:t.stealth??true,darkVision:Math.max(0,Number(t.darkVision)||0),sheet:{abilities:{STR:0,DEX:0,CON:0,INT:0,WIS:0,CHA:0},skills:{},proficiencyBonus:2,advantage:false,...(t.sheet||{})}}));
 let editorZoom=1;
@@ -39,8 +41,9 @@ $('#app').innerHTML = `
     <button class="nav active" data-target="inicio">⌂ <span>Visão geral</span></button>
     <button class="nav" data-target="criar-mapa">▧ <span>Criação de mapas</span></button>
     <button class="nav" data-target="mapa">◉ <span>Mapa</span></button>
-    <div class="side-label tools-label">FICHA ORIGINAL</div>
-    <a class="nav legacy-link" href="/legacy/Ficha-DnD-original.html" target="_blank" rel="noopener">▣ <span>Abrir fichas D&D</span> ↗</a>
+    <div class="side-label tools-label">CAMPANHA</div>
+    <button class="nav" data-target="fichas">▣ <span>Fichas</span></button>
+    <button class="nav" data-target="jogadores">♟ <span>Jogadores</span></button>
     <div class="side-foot">D&D 5ª edição · 2024<br><span>Ambiente local</span></div>
   </aside>
   <section class="content">
@@ -68,8 +71,8 @@ $('#app').innerHTML = `
       <div class="map-editor-shell">
         <aside class="map-editor-menu"><div class="editor-menu-title">ESPAÇO DE TRABALHO</div><button class="editor-menu-item active" data-create-panel="mapa-editor">▧ <span>Editor do mapa</span></button><button class="editor-menu-item" data-create-panel="objetos-editor">▦ <span>Criador de objetos</span></button><div class="editor-menu-divider"></div><div class="editor-menu-title">CATEGORIAS</div><div id="objectCategoryMenu" class="object-category-menu"></div><p class="editor-menu-note">Biblioteca inicial com materiais prontos. Use o Criador de objetos para adicionar suas próprias imagens.</p></aside>
         <section class="map-editor-main">
-          <div class="map-editor-panel active" id="mapa-editor"><div class="editor-toolbar"><button class="btn" id="exitEditorFullscreen" type="button">↙ Sair da tela cheia</button><button class="btn" id="toggleObjectLibrary" type="button">☷ Biblioteca</button><button class="btn" id="editorZoomOut" type="button" title="Diminuir zoom">−</button><button class="btn" id="editorZoomReset" type="button" title="Redefinir zoom">100%</button><button class="btn" id="editorZoomIn" type="button" title="Aumentar zoom">＋</button><span class="editor-status">Arraste com botão direito ou roda pressionada para mover · roda para zoom</span><label class="btn btn-gold file-label">＋ Imagem-base<input id="createMapUpload" type="file" accept="image/*" hidden></label><button class="btn" id="createMapClear">Limpar área</button><label class="grid-control">Grade <input id="createGridSize" type="number" min="0" max="1000" value="70"></label><label class="grid-control">Encaixe <select id="objectSnap"><option value="grid">Encaixe ativado</option><option value="free">Modo Livre</option><option value="off">Encaixe desativado</option></select></label><button class="btn" id="createMapSave">Salvar projeto</button><button class="btn btn-gold" id="sendMapToSession">Abrir na transmissão</button><span id="createMapStatus" class="editor-status">Salvo neste dispositivo</span></div>
-            <div class="editor-canvas-layout"><aside class="editor-object-library"><div class="asset-head"><div><small>BIBLIOTECA</small><b id="objectLibraryTitle">Chão</b></div></div><div id="objectLibraryList" class="object-library-list"></div><p class="asset-hint">Arraste um item para a área de trabalho. Ele começa em 1 quadrado.</p></aside><div class="create-map-stage" id="createMapStage"><div class="create-map-world grid-on" id="createMapWorld"><div class="map-empty"><span>▧</span><b>Área de criação vazia</b><small>Carregue uma imagem-base ou arraste itens da biblioteca.</small></div></div></div></div>
+          <div class="map-editor-panel active" id="mapa-editor"><div class="editor-toolbar"><button class="btn" id="exitEditorFullscreen" type="button">↙ Sair da tela cheia</button><button class="btn" id="toggleObjectLibrary" type="button">☷ Biblioteca</button><button class="btn" id="editorZoomOut" type="button" title="Diminuir zoom">−</button><button class="btn" id="editorZoomReset" type="button" title="Redefinir zoom">100%</button><button class="btn" id="editorZoomIn" type="button" title="Aumentar zoom">＋</button><span class="editor-status">Arraste com botão direito ou roda pressionada para mover · roda para zoom</span><button class="btn" id="createMapClear">Limpar área</button><label class="grid-control">Grade <input id="createGridSize" type="number" min="0" max="1000" value="70"></label><label class="grid-control">Encaixe <select id="objectSnap"><option value="grid">Encaixe ativado</option><option value="free">Modo Livre</option><option value="off">Encaixe desativado</option></select></label><button class="btn" id="createMapSave">Salvar projeto</button><button class="btn btn-gold" id="sendMapToSession">Abrir na transmissão</button><span id="createMapStatus" class="editor-status">Salvo neste dispositivo</span></div>
+            <div class="editor-canvas-layout"><aside class="editor-object-library"><div class="asset-head"><div><small>BIBLIOTECA</small><b id="objectLibraryTitle">Chão</b></div></div><div id="objectLibraryList" class="object-library-list"></div><p class="asset-hint">Arraste um item para a área de trabalho. Ele começa em 1 quadrado.</p></aside><div class="create-map-stage" id="createMapStage"><div class="create-map-world grid-on" id="createMapWorld"><div class="map-empty"><span>▧</span><b>Área de criação vazia</b><small>Arraste itens da biblioteca para construir o cenário.</small></div></div></div></div>
           </div>
           <div class="map-editor-panel" id="objetos-editor"><div class="editor-toolbar"><div><div class="eyebrow">BIBLIOTECA DE ELEMENTOS</div><h2>Criador de objetos</h2></div></div><div class="object-creator-layout">
             <form id="objectCreatorForm" class="panel object-creator-form"><label>Nome<input id="objectName" maxlength="60" placeholder="Ex.: Parede de pedra" required></label><label>Categoria<select id="objectCategory"><option>Chão</option><option>Paredes</option><option>Portas</option><option>Objetos</option><option>Iluminação</option><option>Decoração</option><option>Natureza</option><option>Outros</option></select></label><label>Imagem / textura<input id="objectTexture" type="file" accept="image/*" required></label><label>Preenchimento da imagem<select id="objectImageMode"><option value="repeat">Repetir (Tile)</option><option value="stretch">Esticar (Stretch)</option></select></label><label>Incremento ao mover (metros)<input id="objectMoveStep" type="number" min="0.5" max="20" step="0.5" value="1"></label><div class="object-live-preview"><small>PRÉVIA DA IMAGEM</small><div id="objectImagePreview" class="object-image-preview"><span>Selecione uma imagem para visualizar</span></div></div><div class="object-size-fields"><label>Largura (m / quadrados)<input id="objectWidth" type="number" min="1" max="100" value="1"></label><label>Altura (m / quadrados)<input id="objectHeight" type="number" min="1" max="100" value="1"></label></div><div class="object-hitbox-tools"><b>HITBOX DA TEXTURA</b><p class="tiny muted">Ative e arraste com o botão esquerdo sobre a imagem para marcar a área da hitbox.</p><div class="hitbox-actions"><button class="btn" id="enableObjectHitbox" type="button">Adicionar hitbox</button><button class="btn btn-danger" id="removeObjectHitbox" type="button" disabled>Remover hitbox</button></div><small id="objectHitboxStatus" class="hitbox-help">Sem hitbox — o item será criado sem área definida.</small></div><button class="btn btn-gold" type="submit">Criar elemento</button></form>
@@ -78,9 +81,21 @@ $('#app').innerHTML = `
         </section>
       </div>
     </section>
+    <section class="view" id="fichas">
+      <div class="eyebrow">ARQUIVO DE PERSONAGENS</div><h1>Fichas</h1>
+      <p class="muted">Área reservada para a ficha original e seu sistema completo de pastas/categorias.</p>
+      <div class="panel ficha-integration-pending"><b>Integração da ficha original pendente</b><p>Esta área já está prevista na navegação, mas a ficha HTML original ainda precisa ser incorporada ao repositório. Nenhuma ficha será recriada ou substituída por uma versão simplificada.</p></div>
+      <button class="btn" id="backToStartFromSheets" type="button">← Voltar à tela inicial</button>
+    </section>
+    <section class="view" id="jogadores">
+      <div class="eyebrow">MEMBROS DA CAMPANHA</div><h1>Jogadores</h1>
+      <p class="muted">Somente personagens vinculados ao cargo Jogador aparecem nesta área. NPCs continuam na área de Fichas.</p>
+      <div class="panel" id="campaignPlayersPanel"><p class="empty-line">Nenhuma campanha local selecionada.</p></div>
+      <button class="btn" id="backToStartFromPlayers" type="button">← Voltar à tela inicial</button>
+    </section>
     <section class="view" id="mapa">
       <div class="eyebrow">MESA VIRTUAL</div><h1>Mapa</h1>
-      <div class="panel map-tools map-toolbar" id="mapToolbar"><button class="btn" id="exitMapFullscreen" type="button">↙ Sair da tela cheia</button><div class="mode-switch"><button class="btn tool-active" id="editorMode">Visão do Mestre</button><button class="btn" id="playerMode">Prévia do jogador</button></div><select id="quickRollAbility" class="quick-roll-ability" aria-label="Atributo para rolagem"><option value="STR">Força</option><option value="DEX">Destreza</option><option value="CON">Constituição</option><option value="INT">Inteligência</option><option value="WIS">Sabedoria</option><option value="CHA">Carisma</option></select><button class="btn btn-gold" id="quickRollButton" type="button">Rolar d20</button><span class="map-online-status" id="mapOnlineStatus">Offline · conexão online não configurada</span><span class="toolbar-sep"></span><label class="btn btn-gold file-label">Carregar imagem<input id="mapUpload" type="file" accept="image/*" hidden /></label><button class="btn" id="mapClear">Fechar mapa</button><span class="toolbar-sep"></span><button class="btn" id="zoomOut">−</button><input id="zoomValue" class="zoom-value" type="number" min="10" max="1000" step="1" value="100" aria-label="Zoom em porcentagem" /><span class="muted">%</span><button class="btn" id="zoomIn">+</button><button class="btn" id="zoomStep10">+10</button><button class="btn" id="zoomStep50">+50</button><button class="btn" id="zoomReset">100%</button><label class="grid-control">Grade <input id="gridSize" type="number" min="0" max="1000" step="1" value="70" /><small>px por quadrado · 0 desativa</small></label><span class="toolbar-sep"></span><button class="btn" id="visionPreviewToggle" type="button">◉ Visão: Mestre</button><div hidden><button id="wallTool" type="button"></button><button id="lightTool" type="button"></button><button id="clearWalls" type="button"></button><button id="clearLights" type="button"></button><input id="lightRadius" type="number" value="6"><input id="gridOpacity" type="number" min="0" max="100" value="35"><input id="gridColor" type="color" value="#ffffff"><select id="visionMode"><option value="master">Mestre</option><option value="players">Jogadores</option></select></div><span class="toolbar-sep"></span><span class="grid-control">Áreas temporárias</span><button class="btn" id="areaCircleTool" type="button">◯ Circular</button><button class="btn" id="areaConeTool" type="button">△ Cone</button><button class="btn" id="areaLineTool" type="button">／ Reta</button></div>
+      <div class="panel map-tools map-toolbar" id="mapToolbar"><button class="btn" id="exitMapFullscreen" type="button">↙ Sair da tela cheia</button><div class="mode-switch"><button class="btn tool-active" id="editorMode">Visão do Mestre</button><button class="btn" id="playerMode">Prévia do jogador</button></div><select id="quickRollAbility" class="quick-roll-ability" aria-label="Atributo para rolagem"><option value="STR">Força</option><option value="DEX">Destreza</option><option value="CON">Constituição</option><option value="INT">Inteligência</option><option value="WIS">Sabedoria</option><option value="CHA">Carisma</option></select><button class="btn btn-gold" id="quickRollButton" type="button">Rolar d20</button><span class="map-online-status" id="mapOnlineStatus">Offline · conexão online não configurada</span><span class="toolbar-sep"></span><button class="btn" id="mapClear">Fechar mapa</button><span class="toolbar-sep"></span><button class="btn" id="zoomOut">−</button><input id="zoomValue" class="zoom-value" type="number" min="10" max="1000" step="1" value="100" aria-label="Zoom em porcentagem" /><span class="muted">%</span><button class="btn" id="zoomIn">+</button><button class="btn" id="zoomStep10">+10</button><button class="btn" id="zoomStep50">+50</button><button class="btn" id="zoomReset">100%</button><label class="grid-control">Grade <input id="gridSize" type="number" min="0" max="1000" step="1" value="70" /><small>px por quadrado · 0 desativa</small></label><span class="toolbar-sep"></span><button class="btn" id="visionPreviewToggle" type="button">◉ Visão: Mestre</button><div hidden><button id="wallTool" type="button"></button><button id="lightTool" type="button"></button><button id="clearWalls" type="button"></button><button id="clearLights" type="button"></button><input id="lightRadius" type="number" value="6"><input id="gridOpacity" type="number" min="0" max="100" value="35"><input id="gridColor" type="color" value="#ffffff"><select id="visionMode"><option value="master">Mestre</option><option value="players">Jogadores</option></select></div><span class="toolbar-sep"></span><span class="grid-control">Áreas temporárias</span><button class="btn" id="areaCircleTool" type="button">◯ Circular</button><button class="btn" id="areaConeTool" type="button">△ Cone</button><button class="btn" id="areaLineTool" type="button">／ Reta</button></div>
       <div class="map-workspace transmission-workspace"><aside class="asset-sidebar token-sidebar" id="tokenSidebar"><div class="asset-head"><div><small>PARTICIPANTES</small><b>Lista da mesa</b></div></div><div class="token-create-form" id="tokenCreateForm"><label>Nome do Token<input id="newTokenName" maxlength="60" placeholder="Nome do personagem" required></label><label>Tipo<select id="newTokenType"><option value="player">Jogador</option><option value="npc">NPC</option></select></label><label>Retrato<input id="newTokenImage" type="file" accept="image/*"></label><div class="token-stat-inputs"><label>CA<input id="newTokenAC" type="number" min="0" max="40" value="10"></label><label>PV<input id="newTokenHP" type="number" min="1" max="999" value="10"></label></div><small class="muted">Modificadores de atributo para rolagens</small><div class="token-stat-inputs token-ability-inputs"><label>FOR<input id="newTokenSTR" type="number" min="-10" max="20" value="0"></label><label>DES<input id="newTokenDEX" type="number" min="-10" max="20" value="0"></label><label>CON<input id="newTokenCON" type="number" min="-10" max="20" value="0"></label><label>INT<input id="newTokenINT" type="number" min="-10" max="20" value="0"></label><label>SAB<input id="newTokenWIS" type="number" min="-10" max="20" value="0"></label><label>CAR<input id="newTokenCHA" type="number" min="-10" max="20" value="0"></label></div><button class="btn btn-gold" id="createTokenButton" type="button">Criar Token</button></div><input id="tokenSearch" class="token-search" type="search" placeholder="Pesquisar jogador ou NPC..."><section class="token-list-section"><b>JOGADORES</b><div id="playersTokenList" class="player-token-list"></div></section><section class="token-list-section"><b>NPCs</b><div id="npcsTokenList" class="player-token-list"></div></section></aside><button class="map-panel-toggle" id="toggleTokenPanel" type="button">☷ Participantes</button><button class="map-sheet-toggle" id="toggleCharacterPanel" type="button">▤ Ficha</button><div class="map-stage" id="mapStage" tabindex="0" aria-label="Mapa da mesa"><div class="map-world" id="mapWorld"><div class="map-empty map-empty-select"><span>▧</span><b>Nenhum mapa selecionado</b><small>Clique aqui para escolher um mapa.</small><button class="btn btn-gold" id="chooseMapButton" type="button">Escolher mapa</button></div></div><div class="map-initiative-strip" id="mapInitiativeStrip" aria-live="polite"></div><div class="table-dice-tray" id="tableDiceTray" aria-live="polite"><div class="table-dice-model" id="tableDiceModel">d20</div><div class="table-dice-info"><b id="tableDiceTitle">Selecione um Token</b><small id="tableDiceDetail">As rolagens aparecerão aqui na mesa.</small></div><button class="table-dice-close" id="tableDiceClose" type="button">×</button></div></div><aside class="character-sidebar" id="characterSidebar"><div class="character-sidebar-head"><small>FICHA COMPLETA</small><b id="characterSidebarTitle">Ficha original</b></div><div id="characterSheetContent" class="character-sheet-content"></div></aside>
     </section>
 
@@ -461,7 +476,7 @@ function renderPlacedObjects(){
  });
 }
 function renderEditorGrid(){const w=$('#createMapWorld'),g=Math.max(0,Number($('#createGridSize').value)||0);w.style.setProperty('--editor-grid-size',Math.max(1,g)+'px');w.classList.toggle('grid-on',g>0);w.style.backgroundColor='#0b0a09';}
-function loadEditorBackground(){const w=$('#createMapWorld');w.innerHTML='';if(state.editorMapImage){const img=document.createElement('img');img.className='editor-background';img.src=state.editorMapImage;img.alt='Imagem-base';w.appendChild(img);}renderEditorGrid();renderPlacedObjects();}
+function loadEditorBackground(){const w=$('#createMapWorld');w.innerHTML='';renderEditorGrid();renderPlacedObjects();}
 function initMapCreation(){
  $('#objectSnap').addEventListener('change',()=>renderPlacedObjects());
  document.querySelectorAll('[data-create-panel]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-create-panel]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.map-editor-panel').forEach(p=>p.classList.toggle('active',p.id===b.dataset.createPanel));});
@@ -522,15 +537,15 @@ function initMapCreation(){
    e.target.reset();creatorImage=null;hitBox=null;hitboxEnabled=false;refreshCreatorPreview();$('#objectWidth').value=1;$('#objectHeight').value=1;$('#objectMoveStep').value=1;
   }catch(err){$('#createMapStatus').textContent='Falha ao importar a imagem. Tente um arquivo menor.';}
  };
- $('#createMapUpload').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{state.editorMapImage=await readImageData(f);store.set('editorMapImage',state.editorMapImage);loadEditorBackground();}catch(err){$('#createMapStatus').textContent='Não foi possível carregar a imagem-base.';}e.target.value='';};
- $('#createMapClear').onclick=()=>{if(!confirm('Limpar a imagem-base e os itens posicionados?'))return;state.editorMapImage=null;state.placedMapObjects=[];store.set('editorMapImage',null);store.set('placedMapObjects',[]);loadEditorBackground();};
+ 
+ $('#createMapClear').onclick=()=>{if(!confirm('Limpar todos os elementos posicionados?'))return;state.placedMapObjects=[];store.set('placedMapObjects',[]);renderEditorGrid();renderPlacedObjects();};
  $('#createGridSize').oninput=renderEditorGrid;
  $('#createMapSave').onclick=()=>{
  const name=prompt('Nome deste mapa:','Mapa '+(state.mapProjects.length+1));if(!name||!name.trim())return;
  const existing=state.mapProjects.find(p=>p.name.toLowerCase()===name.trim().toLowerCase());
- const project={id:existing?existing.id:'map-'+Date.now(),name:name.trim(),editorMapImage:state.editorMapImage,placedMapObjects:JSON.parse(JSON.stringify(state.placedMapObjects)),mapObjects:JSON.parse(JSON.stringify(state.mapObjects)),gridSize:Number($('#createGridSize').value)||70,updatedAt:Date.now()};
+ const project={id:existing?existing.id:'map-'+Date.now(),name:name.trim(),placedMapObjects:JSON.parse(JSON.stringify(state.placedMapObjects)),mapObjects:JSON.parse(JSON.stringify(state.mapObjects)),gridSize:Number($('#createGridSize').value)||70,updatedAt:Date.now()};
  if(existing)Object.assign(existing,project);else state.mapProjects.push(project);
- store.set('mapProjects',state.mapProjects);store.set('editorMapImage',state.editorMapImage);store.set('mapObjects',state.mapObjects);store.set('placedMapObjects',state.placedMapObjects);$('#createMapStatus').textContent='Mapa salvo: '+project.name;
+ store.set('mapProjects',state.mapProjects);store.set('mapObjects',state.mapObjects);store.set('placedMapObjects',state.placedMapObjects);$('#createMapStatus').textContent='Mapa salvo: '+project.name;
 };
  $('#toggleObjectLibrary').onclick=()=>$('.editor-object-library').classList.toggle('library-collapsed');
  $('#exitEditorFullscreen').onclick=()=>navigate('inicio');
@@ -571,13 +586,8 @@ function initMapCreation(){
  $('#createMapStage').addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/object-id');if(!state.mapObjects.some(o=>o.id===id))return;const r=$('#createMapWorld').getBoundingClientRect(),g=Math.max(1,Number($('#createGridSize').value)||70),snap=$('#objectSnap').value;let x=(e.clientX-r.left)/editorZoom,y=(e.clientY-r.top)/editorZoom;const obj=state.mapObjects.find(o=>o.id===id),wall=obj?.category==='Paredes';let w=Math.max(1,Number(obj?.width)||1)*g,h=Math.max(1,Number(obj?.height)||1)*g;if(wall){if(w>=h)h=g;else w=g;}const snapped=snapObjectPosition(x,y,w,h,g,snap,state.placedMapObjects);x=snapped.x;y=snapped.y;const p={id:'placed-'+Date.now(),objectId:id,x,y,w,h,tileW:g,tileH:g,moveStep:obj?.moveStep||1,imageMode:obj?.imageMode||'repeat',rotation:0,selected:true,editMode:'move'};state.placedMapObjects.forEach(q=>q.selected=false);state.placedMapObjects.push(p);store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
  async function buildMapImageSvg(){
   const placed=state.placedMapObjects.map(p=>({p,o:state.mapObjects.find(o=>o.id===p.objectId)})).filter(x=>x.o);
-  let baseWidth=0,baseHeight=0;
-  if(state.editorMapImage){
-   const base=new Image();base.src=state.editorMapImage;
-   await new Promise((resolve,reject)=>{if(base.complete&&base.naturalWidth)return resolve();base.onload=resolve;base.onerror=reject;});
-   baseWidth=base.naturalWidth;baseHeight=base.naturalHeight;
-  }
-  if(!state.editorMapImage&&!placed.length)throw new Error('Adicione uma imagem-base ou elementos ao cenário antes de abrir na transmissão.');
+  if(!placed.length)throw new Error('Adicione elementos ao cenário antes de abrir na transmissão.');
+  const baseWidth=0,baseHeight=0;
   const minX=Math.min(0,...placed.map(({p})=>Number(p.x)||0));
   const minY=Math.min(0,...placed.map(({p})=>Number(p.y)||0));
   const maxX=Math.max(baseWidth,...placed.map(({p})=>(Number(p.x)||0)+(Number(p.w)||70)),1);
@@ -585,7 +595,6 @@ function initMapCreation(){
   const width=Math.max(1,Math.ceil(maxX-minX)),height=Math.max(1,Math.ceil(maxY-minY));
   const defs=[],items=[];
   const esc=value=>String(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  if(state.editorMapImage)items.push('<image href="'+esc(state.editorMapImage)+'" x="'+(-minX)+'" y="'+(-minY)+'" width="'+baseWidth+'" height="'+baseHeight+'" preserveAspectRatio="none"/>');
   placed.forEach(({p,o},i)=>{
    const x=(Number(p.x)||0)-minX,y=(Number(p.y)||0)-minY,w=Math.max(12,Number(p.w)||70),h=Math.max(12,Number(p.h)||70),rotation=Number(p.rotation)||0;
    let paint='#d7d0c4';
@@ -625,7 +634,7 @@ function initMapCreation(){
    navigate('mapa');
   }catch(err){status.textContent=err?.message||'Não foi possível renderizar o mapa.';}
  };
- if(state.editorMapImage)loadEditorBackground();else{renderEditorGrid();renderPlacedObjects();}
+ renderEditorGrid();renderPlacedObjects();
  // Transformações são feitas somente pelas alças visuais; não há atalhos de teclado.
  $('#toggleTokenPanel').onclick=()=>{const collapsed=$('#tokenSidebar').classList.toggle('panel-collapsed');$('#mapToolbar').classList.toggle('compact-tools',collapsed);};
  $('#exitMapFullscreen').onclick=()=>navigate('inicio');renderCharacterSidebar();
@@ -696,16 +705,8 @@ $('#encounterForm').onsubmit=e=>{e.preventDefault();state.encounters.push($('#en
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $('#notes').value=state.notes;
 $('#notes').addEventListener('input',()=>{state.notes=$('#notes').value;store.set('notes',state.notes);$('#saveStatus').textContent='Salvando…';clearTimeout(window.noteTimer);window.noteTimer=setTimeout(()=>$('#saveStatus').textContent='Salvo localmente',350);});
-$('#mapUpload').onchange=e=>{
-  const f=e.target.files?.[0];if(!f)return;
-  if(state.mapUrl&&state.mapUrl.startsWith('blob:'))URL.revokeObjectURL(state.mapUrl);
-  state.mapUrl=URL.createObjectURL(f);
-  $('#mapWorld').innerHTML=`<img class="map-image" src="${state.mapUrl}" alt="Mapa carregado" /><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas><div class="token-layer" id="tokenLayer"></div>`;
-  $('#mapWorld').querySelector('.map-image').addEventListener('load',()=>{setupVisionCanvas();applyMapTransform();});
-  applyMapTransform();
-};
 function showEmptyMap(){
- if(state.mapUrl&&state.mapUrl.startsWith('blob:'))URL.revokeObjectURL(state.mapUrl);state.mapUrl=null;rulerPoints=[];rulerPreview=null;rulerDrawing=false;$('#mapUpload').value='';
+ if(state.mapUrl&&state.mapUrl.startsWith('blob:'))URL.revokeObjectURL(state.mapUrl);state.mapUrl=null;rulerPoints=[];rulerPreview=null;rulerDrawing=false;
  $('#mapWorld').innerHTML='<div class="map-empty map-empty-select"><span>▧</span><b>Nenhum mapa selecionado</b><small>Clique aqui para escolher um mapa criado.</small><button class="btn btn-gold" id="chooseMapButton" type="button">Escolher mapa</button></div>';
  zoom=100;panX=0;panY=0;applyMapTransform();
 }
@@ -719,13 +720,13 @@ function openMapPicker(){
  d.querySelector('.token-sheet-close').onclick=()=>d.close();
  list.querySelectorAll('[data-map-id]').forEach(btn=>btn.onclick=async()=>{
   const p=state.mapProjects.find(x=>x.id===btn.dataset.mapId);if(!p)return;
-  const old={objects:state.mapObjects,placed:state.placedMapObjects,image:state.editorMapImage};
-  state.mapObjects=p.mapObjects||old.objects;state.placedMapObjects=p.placedMapObjects||[];state.editorMapImage=p.editorMapImage||null;
+  const old={objects:state.mapObjects,placed:state.placedMapObjects};
+  state.mapObjects=p.mapObjects||old.objects;state.placedMapObjects=p.placedMapObjects||[];
   try{
    const svg=await buildMapImageSvg(),blob=new Blob([svg],{type:'image/svg+xml'});if(state.mapUrl&&state.mapUrl.startsWith('blob:'))URL.revokeObjectURL(state.mapUrl);state.mapUrl=URL.createObjectURL(blob);
    $('#mapWorld').innerHTML='<img class="map-image" src="'+state.mapUrl+'" alt="'+escapeHtml(p.name)+'"><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas><div class="token-layer" id="tokenLayer"></div>';
    $('#mapWorld .map-image').addEventListener('load',()=>{setupVisionCanvas();applyMapTransform();});$('#mapOnlineStatus').textContent='Mapa: '+p.name;d.close();
-  }catch(err){state.mapObjects=old.objects;state.placedMapObjects=old.placed;state.editorMapImage=old.image;alert(err.message||'Não foi possível abrir o mapa.');}
+  }catch(err){state.mapObjects=old.objects;state.placedMapObjects=old.placed;alert(err.message||'Não foi possível abrir o mapa.');}
  });
  d.addEventListener('click',e=>{if(e.target===d)d.close();});document.body.appendChild(d);d.showModal();
 }
@@ -885,5 +886,60 @@ applyMapTransform();
 renderObjectCategories();renderObjectLibrary();renderCreatedObjects();initMapCreation();setMapMode('master');
 renderDice();renderHistory();renderInitiative();renderEncounters();
 initExtras();
+
+const entryGate=document.createElement('section');
+entryGate.id='entryGate';entryGate.className='entry-gate';
+entryGate.innerHTML=`
+ <div class="entry-card">
+  <div class="eyebrow">MESA VIRTUAL DO MESTRE</div><h1 id="entryTitle">Como deseja entrar?</h1>
+  <p class="muted" id="entryDescription">Escolha uma área para continuar.</p>
+  <div class="entry-actions" id="entryHome">
+   <button class="entry-option" id="entrySheets"><span>▣</span><b>Fichas</b><small>Abrir o arquivo de fichas pessoais.</small></button>
+   <button class="entry-option" id="entryPlayer"><span>♟</span><b>Entrar como Jogador</b><small>Informar o código de uma campanha.</small></button>
+   <button class="entry-option" id="entryMaster"><span>✦</span><b>Entrar como Mestre</b><small>Criar uma campanha.</small></button>
+  </div>
+  <form id="playerEntryForm" class="entry-form" hidden>
+   <label>Código da campanha<input id="playerCampaignCode" autocomplete="off" placeholder="Digite o código recebido"></label>
+   <p class="entry-warning">A entrada por código depende do serviço online, que será desenvolvido depois da estrutura local.</p>
+   <div class="entry-buttons"><button class="btn" type="button" data-entry-back>Voltar</button><button class="btn btn-gold" type="submit">Continuar</button></div>
+  </form>
+  <form id="masterEntryForm" class="entry-form" hidden>
+   <label>Nome da campanha<input id="newCampaignName" maxlength="80" required placeholder="Nome da campanha"></label>
+   <label>Tema / ambientação<input id="newCampaignTheme" maxlength="100" placeholder="Fantasia sombria, exploração, horror..."></label>
+   <label>Descrição (opcional)<textarea id="newCampaignDescription" rows="3" placeholder="Resumo da campanha"></textarea></label>
+   <div class="entry-buttons"><button class="btn" type="button" data-entry-back>Voltar</button><button class="btn btn-gold" type="submit">Criar campanha local</button></div>
+  </form>
+  <div id="entryNotice" class="entry-notice" hidden></div>
+ </div>`;
+$('#app').prepend(entryGate);
+const showEntryPanel=(panel,title,description)=>{
+ $('#entryHome').hidden=panel!=='home';$('#playerEntryForm').hidden=panel!=='player';$('#masterEntryForm').hidden=panel!=='master';
+ $('#entryTitle').textContent=title;$('#entryDescription').textContent=description;$('#entryNotice').hidden=true;
+};
+const closeEntryGate=()=>entryGate.classList.add('is-hidden');
+const openEntryGate=()=>{entryGate.classList.remove('is-hidden');showEntryPanel('home','Como deseja entrar?','Escolha uma área para continuar.');};
+$('#entrySheets').onclick=()=>{closeEntryGate();navigate('fichas');};
+$('#entryPlayer').onclick=()=>showEntryPanel('player','Entrar como Jogador','Informe o código fornecido pelo Mestre.');
+$('#entryMaster').onclick=()=>showEntryPanel('master','Criar campanha','Configure os dados iniciais da campanha.');
+entryGate.querySelectorAll('[data-entry-back]').forEach(b=>b.onclick=()=>showEntryPanel('home','Como deseja entrar?','Escolha uma área para continuar.'));
+$('#playerEntryForm').onsubmit=e=>{e.preventDefault();const code=$('#playerCampaignCode').value.trim();if(!code)return;$('#entryNotice').hidden=false;$('#entryNotice').textContent='O código foi informado, mas a conexão entre dispositivos ainda não está ativa. Nenhuma campanha fictícia foi criada.';};
+$('#masterEntryForm').onsubmit=e=>{
+ e.preventDefault();
+ const campaign=createCampaignRecord({name:$('#newCampaignName').value.trim(),theme:$('#newCampaignTheme').value.trim(),description:$('#newCampaignDescription').value.trim()});
+ state.workspace.campaigns.push(campaign);state.workspace.activeCampaignId=campaign.id;store.set('workspace',state.workspace);
+ closeEntryGate();navigate('inicio');renderCampaignPlayers();$('#sessionStatus').textContent=campaign.name;
+};
+$('#backToStartFromSheets').onclick=openEntryGate;
+$('#backToStartFromPlayers').onclick=openEntryGate;
+function renderCampaignPlayers(){
+ const panel=$('#campaignPlayersPanel');if(!panel)return;
+ const campaign=state.workspace.campaigns.find(c=>c.id===state.workspace.activeCampaignId);
+ if(!campaign){panel.innerHTML='<p class="empty-line">Nenhuma campanha local selecionada.</p>';return;}
+ const members=campaign.members.filter(m=>m.role==='player'&&m.status!=='removed');
+ panel.innerHTML='<div class="campaign-summary"><b>'+escapeHtml(campaign.name)+'</b><small>'+escapeHtml(campaign.theme||'Tema não definido')+'</small></div>'+
+ (members.length?members.map(m=>'<div class="campaign-player-row"><span><b>'+escapeHtml(m.displayName)+'</b><small>Ficha vinculada: '+escapeHtml(m.characterName||'Ainda não vinculada')+'</small></span><em>Presença online indisponível nesta versão</em></div>').join(''):'<p class="empty-line">Nenhum jogador foi vinculado a esta campanha ainda.</p>');
+}
+renderCampaignPlayers();
+
 
 $('#visionPreviewToggle').onclick=()=>{visionMode.value=visionMode.value==='players'?'master':'players';$('#visionPreviewToggle').textContent=visionMode.value==='players'?'◉ Visão: Jogadores':'◉ Visão: Mestre';renderVision();};
