@@ -424,7 +424,7 @@ function renderPlacedObjects(){
   world.appendChild(el);
  });
 }
-function renderEditorGrid(){const w=$('#createMapWorld'),g=Math.max(0,Number($('#createGridSize').value)||0);w.style.setProperty('--editor-grid-size',Math.max(1,g)+'px');w.classList.toggle('grid-on',g>0);w.style.backgroundColor='#fff';}
+function renderEditorGrid(){const w=$('#createMapWorld'),g=Math.max(0,Number($('#createGridSize').value)||0);w.style.setProperty('--editor-grid-size',Math.max(1,g)+'px');w.classList.toggle('grid-on',g>0);w.style.backgroundColor='#0b0a09';}
 function loadEditorBackground(){const w=$('#createMapWorld');w.innerHTML='';if(state.editorMapImage){const img=document.createElement('img');img.className='editor-background';img.src=state.editorMapImage;img.alt='Imagem-base';w.appendChild(img);}renderEditorGrid();renderPlacedObjects();}
 function initMapCreation(){
  $('#objectSnap').addEventListener('change',()=>renderPlacedObjects());
@@ -759,10 +759,20 @@ function finishRuler(e){if(!rulerDrawing)return;const p=mapPoint(e);if(!rulerPoi
 stage.addEventListener('pointerup',e=>{finishWall();finishRuler(e);});
 stage.addEventListener('pointercancel',e=>{finishWall();finishRuler(e);});
 stage.addEventListener('pointerdown',e=>{
-  if(e.button!==1&&e.button!==2)return;
-  drag={x:e.clientX,y:e.clientY,px:panX,py:panY};stage.setPointerCapture(e.pointerId);
+  const panButton=e.button===1||e.button===2;
+  const blankLeft=e.button===0&&mapTool==='pan'&&!e.target.closest('.map-token,button,input,select,label');
+  if(!panButton&&!blankLeft)return;
+  e.preventDefault();
+  drag={x:e.clientX,y:e.clientY,px:panX,py:panY,pointerId:e.pointerId};
+  try{stage.setPointerCapture(e.pointerId);}catch{}
 });
-stage.addEventListener('pointermove',e=>{if(!drag)return;panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;applyMapTransform();});
+stage.addEventListener('pointermove',e=>{
+  if(!drag||drag.pointerId!==e.pointerId)return;
+  panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;applyMapTransform();
+});
+const stopMapPan=e=>{if(!drag||(e.pointerId!==undefined&&drag.pointerId!==e.pointerId))return;drag=null;};
+stage.addEventListener('pointerup',stopMapPan);stage.addEventListener('pointercancel',stopMapPan);stage.addEventListener('lostpointercapture',stopMapPan);
+applyMapTransform();});
 stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
 applyMapTransform();
 renderObjectCategories();renderObjectLibrary();renderCreatedObjects();initMapCreation();setMapMode('master');
