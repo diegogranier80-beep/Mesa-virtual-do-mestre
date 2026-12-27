@@ -88,7 +88,7 @@ $('#app').innerHTML = `
             <div class="editor-canvas-layout"><aside class="editor-object-library"><div class="asset-head"><div><small>BIBLIOTECA</small><b id="objectLibraryTitle">Chão</b></div></div><div id="objectLibraryList" class="object-library-list"></div><p class="asset-hint">Arraste um item para a área de trabalho. Ele começa em 1 quadrado.</p></aside><div class="create-map-stage" id="createMapStage"><div class="create-map-world grid-on" id="createMapWorld"><div class="map-empty"><span>▧</span><b>Área de criação vazia</b><small>Carregue uma imagem-base ou arraste itens da biblioteca.</small></div></div></div></div>
           </div>
           <div class="map-editor-panel" id="objetos-editor"><div class="editor-toolbar"><div><div class="eyebrow">BIBLIOTECA DE ELEMENTOS</div><h2>Criador de objetos</h2></div></div><div class="object-creator-layout">
-            <form id="objectCreatorForm" class="panel object-creator-form"><label>Nome<input id="objectName" maxlength="60" placeholder="Ex.: Parede de pedra" required></label><label>Categoria<select id="objectCategory"><option>Chão</option><option>Paredes</option><option>Portas</option><option>Objetos</option><option>Iluminação</option><option>Decoração</option><option>Natureza</option><option>Outros</option></select></label><label>Imagem / textura<input id="objectTexture" type="file" accept="image/*" required></label><label>Preenchimento da imagem<select id="objectImageMode"><option value="repeat">Repetir (Tile)</option><option value="stretch">Esticar (Stretch)</option></select></label><label>Incremento ao mover (metros)<input id="objectMoveStep" type="number" min="0.5" max="20" step="0.5" value="1"></label><div class="object-live-preview"><small>PRÉVIA DA IMAGEM</small><div id="objectImagePreview" class="object-image-preview"><span>Selecione uma imagem para visualizar</span></div></div><div class="object-size-fields"><label>Largura (m / quadrados)<input id="objectWidth" type="number" min="1" max="100" value="1"></label><label>Altura (m / quadrados)<input id="objectHeight" type="number" min="1" max="100" value="1"></label></div><div id="wallHitboxFields" class="wall-hitbox-fields" hidden><b>Hitbox retangular da parede</b><p class="tiny muted">Arraste sobre a prévia para selecionar a área que bloqueia visão e luz; não define colisão física.</p><div id="wallHitboxPreview" class="wall-hitbox-preview" aria-label="Prévia real da parede; arraste para selecionar a hitbox"><img id="wallHitboxImage" alt="Prévia da imagem da parede"><i id="wallHitboxRect"></i></div><small class="hitbox-help">Use as alças nas bordas e nos cantos da imagem para ajustar a área.</small></div><button class="btn btn-gold" type="submit">Criar elemento</button></form>
+            <form id="objectCreatorForm" class="panel object-creator-form"><label>Nome<input id="objectName" maxlength="60" placeholder="Ex.: Parede de pedra" required></label><label>Categoria<select id="objectCategory"><option>Chão</option><option>Paredes</option><option>Portas</option><option>Objetos</option><option>Iluminação</option><option>Decoração</option><option>Natureza</option><option>Outros</option></select></label><label>Imagem / textura<input id="objectTexture" type="file" accept="image/*" required></label><label>Preenchimento da imagem<select id="objectImageMode"><option value="repeat">Repetir (Tile)</option><option value="stretch">Esticar (Stretch)</option></select></label><label>Incremento ao mover (metros)<input id="objectMoveStep" type="number" min="0.5" max="20" step="0.5" value="1"></label><div class="object-live-preview"><small>PRÉVIA DA IMAGEM</small><div id="objectImagePreview" class="object-image-preview"><span>Selecione uma imagem para visualizar</span></div></div><div class="object-size-fields"><label>Largura (m / quadrados)<input id="objectWidth" type="number" min="1" max="100" value="1"></label><label>Altura (m / quadrados)<input id="objectHeight" type="number" min="1" max="100" value="1"></label></div><div class="object-hitbox-tools"><b>HITBOX DA TEXTURA</b><p class="tiny muted">Ative e arraste com o botão esquerdo sobre a imagem para marcar a área da hitbox.</p><div class="hitbox-actions"><button class="btn" id="enableObjectHitbox" type="button">Adicionar hitbox</button><button class="btn btn-danger" id="removeObjectHitbox" type="button" disabled>Remover hitbox</button></div><small id="objectHitboxStatus" class="hitbox-help">Sem hitbox — o item será criado sem área definida.</small></div><button class="btn btn-gold" type="submit">Criar elemento</button></form>
             <div class="panel object-library-preview"><div class="asset-head"><div><small>ITENS CRIADOS</small><b>Minha biblioteca</b></div></div><div id="createdObjectList" class="created-object-list"></div></div></div>
           </div>
         </section>
@@ -341,42 +341,62 @@ function loadEditorBackground(){const w=$('#createMapWorld');w.innerHTML='';if(s
 function initMapCreation(){
  document.querySelectorAll('[data-create-panel]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-create-panel]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.map-editor-panel').forEach(p=>p.classList.toggle('active',p.id===b.dataset.createPanel));});
  renderObjectCategories();renderObjectLibrary();renderCreatedObjects();
- $('#objectCategory').onchange=()=>$('#wallHitboxFields').hidden=$('#objectCategory').value!=='Paredes';
- const hitPreview=$('#wallHitboxPreview'),hitRect=$('#wallHitboxRect');let hitStart=null,creatorImage=null;
- const refreshCreatorPreview=()=>{const mode=$('#objectImageMode').value,preview=$('#objectImagePreview'),wallImage=$('#wallHitboxImage');preview.style.backgroundImage=creatorImage?'url("'+creatorImage+'")':'none';preview.style.backgroundRepeat=mode==='repeat'?'repeat':'no-repeat';preview.style.backgroundSize=mode==='repeat'?'48px 48px':'100% 100%';preview.classList.toggle('preview-stretch',mode==='stretch');if(creatorImage){preview.innerHTML='';wallImage.src=creatorImage;wallImage.style.display='block';}else{preview.innerHTML='<span>Selecione uma imagem para visualizar</span>';wallImage.removeAttribute('src');wallImage.style.display='none';}};
- $('#objectTexture').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{creatorImage=await readImageData(file);refreshCreatorPreview();}catch{creatorImage=null;}});
- $('#objectImageMode').addEventListener('change',refreshCreatorPreview);
- let hitBox={x:0,y:0,w:100,h:100},hitDrag=null;
- const paintHitbox=()=>{hitRect.style.left=hitBox.x+'%';hitRect.style.top=hitBox.y+'%';hitRect.style.width=hitBox.w+'%';hitRect.style.height=hitBox.h+'%';};
- const hitHandles=['n','s','e','w','ne','nw','se','sw'];
- hitRect.innerHTML=hitHandles.map(d=>'<b class="hitbox-handle hitbox-'+d+'" data-hit-handle="'+d+'"></b>').join('');
- const hitPoint=e=>{const r=hitPreview.getBoundingClientRect();return{x:Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),y:Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))};};
- hitRect.querySelectorAll('[data-hit-handle]').forEach(handle=>handle.addEventListener('pointerdown',e=>{
-  e.preventDefault();e.stopPropagation();const pt=hitPoint(e),d=handle.dataset.hitHandle;
-  hitDrag={pointerId:e.pointerId,mode:'resize',dir:d,start:pt,box:{...hitBox}};handle.setPointerCapture(e.pointerId);
- }));
- hitPreview.addEventListener('pointerdown',e=>{
-  if(e.target.closest('[data-hit-handle]'))return;
-  e.preventDefault();const pt=hitPoint(e);
-  hitDrag={pointerId:e.pointerId,mode:'move',start:pt,box:{...hitBox}};hitPreview.setPointerCapture(e.pointerId);
- });
- hitPreview.addEventListener('pointermove',e=>{
-  if(!hitDrag||hitDrag.pointerId!==e.pointerId)return;
-  const pt=hitPoint(e),dx=pt.x-hitDrag.start.x,dy=pt.y-hitDrag.start.y,b=hitDrag.box;
-  if(hitDrag.mode==='move'){hitBox={...b,x:Math.max(0,Math.min(100-b.w,b.x+dx)),y:Math.max(0,Math.min(100-b.h,b.y+dy))};}
-  else{
-   let left=b.x,right=b.x+b.w,top=b.y,bottom=b.y+b.h;const d=hitDrag.dir;
-   if(d.includes('w'))left=Math.max(0,Math.min(right-1,b.x+dx));
-   if(d.includes('e'))right=Math.max(left+1,Math.min(100,b.x+b.w+dx));
-   if(d.includes('n'))top=Math.max(0,Math.min(bottom-1,b.y+dy));
-   if(d.includes('s'))bottom=Math.max(top+1,Math.min(100,b.y+b.h+dy));
-   hitBox={x:left,y:top,w:right-left,h:bottom-top};
-  }
+ const preview=$('#objectImagePreview');let creatorImage=null,hitBox=null,hitDrag=null,hitboxEnabled=false;
+ const hitRect=document.createElement('i');hitRect.className='object-hitbox-rect';hitRect.hidden=true;preview.appendChild(hitRect);
+ const enableBtn=$('#enableObjectHitbox'),removeBtn=$('#removeObjectHitbox'),hitStatus=$('#objectHitboxStatus');
+ const paintHitbox=()=>{
+  hitRect.hidden=!hitboxEnabled||!hitBox;
+  if(hitBox){hitRect.style.left=hitBox.x+'%';hitRect.style.top=hitBox.y+'%';hitRect.style.width=hitBox.w+'%';hitRect.style.height=hitBox.h+'%';}
+  enableBtn.disabled=hitboxEnabled;removeBtn.disabled=!hitboxEnabled;
+  hitStatus.textContent=hitboxEnabled?(hitBox?'Hitbox definida — arraste novamente para substituir.':'Arraste sobre a textura para definir a hitbox.'):'Sem hitbox — o item será criado sem área definida.';
+  preview.classList.toggle('hitbox-editing',hitboxEnabled);
+ };
+ const refreshCreatorPreview=()=>{
+  const mode=$('#objectImageMode').value;
+  preview.style.backgroundImage=creatorImage?'url("'+creatorImage+'")':'none';
+  preview.style.backgroundRepeat=mode==='repeat'?'repeat':'no-repeat';
+  preview.style.backgroundSize=mode==='repeat'?'48px 48px':'100% 100%';
+  preview.classList.toggle('preview-stretch',mode==='stretch');
+  preview.querySelector('span')?.remove();
+  if(!creatorImage){const span=document.createElement('span');span.textContent='Selecione uma imagem para visualizar';preview.prepend(span);}
   paintHitbox();
+ };
+ $('#objectTexture').addEventListener('change',async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{creatorImage=await readImageData(file);hitBox=null;hitboxEnabled=false;refreshCreatorPreview();}
+  catch{creatorImage=null;refreshCreatorPreview();}
  });
- const finishHitDrag=e=>{if(hitDrag&&hitDrag.pointerId===e.pointerId)hitDrag=null;};
- hitPreview.addEventListener('pointerup',finishHitDrag);hitPreview.addEventListener('pointercancel',finishHitDrag);
- $('#objectCreatorForm').onsubmit=async e=>{e.preventDefault();const f=$('#objectTexture').files?.[0];if(!f)return;try{const category=$('#objectCategory').value,image=creatorImage||await readImageData(f),obj={id:'obj-'+Date.now(),name:$('#objectName').value.trim(),category,image,imageMode:$('#objectImageMode').value||'repeat',moveStep:Math.max(0.5,Number($('#objectMoveStep').value)||1),width:Math.max(1,Number($('#objectWidth').value)||1),height:Math.max(1,Number($('#objectHeight').value)||1),hitbox:category==='Paredes'?{...hitBox}:null};state.mapObjects.push(obj);store.set('mapObjects',state.mapObjects);activeTextureCategory=category;renderObjectCategories();renderObjectLibrary();renderCreatedObjects();e.target.reset();creatorImage=null;hitBox={x:0,y:0,w:100,h:100};paintHitbox();$('#objectImagePreview').innerHTML='<span>Selecione uma imagem para visualizar</span>';$('#wallHitboxImage').removeAttribute('src');$('#wallHitboxImage').style.display='none';$('#objectWidth').value=1;$('#objectHeight').value=1;$('#objectMoveStep').value=1;$('#wallHitboxFields').hidden=true;}catch(err){$('#createMapStatus').textContent='Falha ao importar a imagem. Tente um arquivo menor.';}};
+ $('#objectImageMode').addEventListener('change',refreshCreatorPreview);
+ enableBtn.onclick=()=>{if(!creatorImage){hitStatus.textContent='Selecione uma textura primeiro.';return;}hitboxEnabled=true;hitBox=null;paintHitbox();};
+ removeBtn.onclick=()=>{hitboxEnabled=false;hitBox=null;hitDrag=null;paintHitbox();};
+ const hitPoint=e=>{const r=preview.getBoundingClientRect();return{x:Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),y:Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))};};
+ preview.addEventListener('pointerdown',e=>{
+  if(!hitboxEnabled||e.button!==0||!creatorImage)return;
+  e.preventDefault();e.stopPropagation();const pt=hitPoint(e);
+  hitDrag={pointerId:e.pointerId,start:pt};preview.setPointerCapture(e.pointerId);
+  hitBox={x:pt.x,y:pt.y,w:0,h:0};paintHitbox();
+ });
+ preview.addEventListener('pointermove',e=>{
+  if(!hitDrag||hitDrag.pointerId!==e.pointerId)return;
+  const pt=hitPoint(e),x=Math.min(hitDrag.start.x,pt.x),y=Math.min(hitDrag.start.y,pt.y);
+  hitBox={x,y,w:Math.max(.5,Math.abs(pt.x-hitDrag.start.x)),h:Math.max(.5,Math.abs(pt.y-hitDrag.start.y))};paintHitbox();
+ });
+ const finishHitbox=e=>{
+  if(!hitDrag||hitDrag.pointerId!==e.pointerId)return;
+  const pt=hitPoint(e),x=Math.min(hitDrag.start.x,pt.x),y=Math.min(hitDrag.start.y,pt.y);
+  const w=Math.abs(pt.x-hitDrag.start.x),h=Math.abs(pt.y-hitDrag.start.y);
+  hitBox=w<1||h<1?null:{x,y,w,h};hitDrag=null;paintHitbox();
+ };
+ preview.addEventListener('pointerup',finishHitbox);preview.addEventListener('pointercancel',finishHitbox);
+ $('#objectCreatorForm').onsubmit=async e=>{
+  e.preventDefault();const f=$('#objectTexture').files?.[0];if(!f)return;
+  try{
+   const category=$('#objectCategory').value,image=creatorImage||await readImageData(f);
+   const obj={id:'obj-'+Date.now(),name:$('#objectName').value.trim(),category,image,imageMode:$('#objectImageMode').value||'repeat',moveStep:Math.max(0.5,Number($('#objectMoveStep').value)||1),width:Math.max(1,Number($('#objectWidth').value)||1),height:Math.max(1,Number($('#objectHeight').value)||1),hitbox:hitboxEnabled&&hitBox?{...hitBox}:null};
+   state.mapObjects.push(obj);store.set('mapObjects',state.mapObjects);activeTextureCategory=category;renderObjectCategories();renderObjectLibrary();renderCreatedObjects();
+   e.target.reset();creatorImage=null;hitBox=null;hitboxEnabled=false;refreshCreatorPreview();$('#objectWidth').value=1;$('#objectHeight').value=1;$('#objectMoveStep').value=1;
+  }catch(err){$('#createMapStatus').textContent='Falha ao importar a imagem. Tente um arquivo menor.';}
+ };
  $('#createMapUpload').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{state.editorMapImage=await readImageData(f);store.set('editorMapImage',state.editorMapImage);loadEditorBackground();}catch(err){$('#createMapStatus').textContent='Não foi possível carregar a imagem-base.';}e.target.value='';};
  $('#createMapClear').onclick=()=>{if(!confirm('Limpar a imagem-base e os itens posicionados?'))return;state.editorMapImage=null;state.placedMapObjects=[];store.set('editorMapImage',null);store.set('placedMapObjects',[]);loadEditorBackground();};
  $('#createGridSize').oninput=renderEditorGrid;
