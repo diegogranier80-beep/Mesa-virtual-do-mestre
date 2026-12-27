@@ -273,8 +273,7 @@ function renderPlacedObjects(){
   const o=getObject(p);if(!o)return;
   p.x=Number(p.x)||0;p.y=Number(p.y)||0;p.w=Math.max(12,Number(p.w)||grid);p.h=Math.max(12,Number(p.h)||grid);p.rotation=Number(p.rotation)||0;
   p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;
-  const wall=o.category==='Paredes',horizontal=p.w>=p.h;
-  if(wall){if(horizontal)p.h=grid;else p.w=grid;}
+  const wall=o.category==='Paredes;
   const el=document.createElement('div');el.className='placed-object'+(p.selected?' selected':'');
   Object.assign(el.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px',transform:'rotate('+p.rotation+'deg)'});
   el.title=o.name;
@@ -298,7 +297,7 @@ function renderPlacedObjects(){
   mode.addEventListener('change',e=>{p.imageMode=e.target.value;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
   el.appendChild(mode);
   const handle=(cls,title)=>{const h=document.createElement('i');h.className=cls;h.title=title;h.draggable=false;return h;};
-  const dirs=wall?(horizontal?['e','w']:['n','s']):['n','s','e','w','ne','nw','se','sw'];
+  const dirs=['n','s','e','w','ne','nw','se','sw'];
   dirs.forEach(dir=>{
    const h=handle('resize-handle handle-'+dir,'Arraste para redimensionar');
    h.addEventListener('pointerdown',e=>{
@@ -314,7 +313,6 @@ function renderPlacedObjects(){
      if(dir.includes('w'))w=Math.max(12,ow-dx);
      if(dir.includes('s'))hg=Math.max(12,oh+dy);
      if(dir.includes('n'))hg=Math.max(12,oh-dy);
-     if(wall){if(horizontal)hg=grid;else w=grid;}
      const shiftLocalX=dir.includes('w')?ow-w:0,shiftLocalY=dir.includes('n')?oh-hg:0;
      const x=ox+shiftLocalX*cos-shiftLocalY*sin,y=oy+shiftLocalX*sin+shiftLocalY*cos;
      Object.assign(p,{x,y,w,h:hg});
