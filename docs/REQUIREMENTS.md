@@ -223,3 +223,43 @@ Divergências que precisam ser corrigidas:
 - O objetivo inicial é atender aproximadamente 9 participantes e 4 sessões mensais, priorizando dados textuais e comprimidos. Os limites do plano gratuito precisam ser monitorados; não há garantia de que o plano gratuito será suficiente para mapas/imagens/áudio.
 - O Supabase é a opção inicial sugerida para avaliação, ainda sem projeto, credenciais, tabelas ou sincronização conectados.
 - A implementação atual continua local: usa localStorage em partes do protótipo. A migração para nuvem deve ser feita com importação única dos dados existentes e confirmação de salvamento antes de desativar o armazenamento local; não apagar dados locais antes dessa migração ser concluída.
+
+
+## 15. Interface da Mesa — referência visual enviada em 27/12/2026
+
+A imagem enviada pelo usuário representa a direção visual/funcional aproximada da tela principal do Mestre. É uma referência de organização, não uma exigência de copiar literalmente o desenho.
+
+### Tela do Mestre (desktop)
+- Composição em três áreas principais: painel lateral esquerdo de busca/lista de Tokens; mapa amplo no centro; painel lateral direito com jogadores/personagens e informações de iniciativa.
+- O mapa é a área dominante da tela e deve ocupar o máximo de espaço possível. Deve haver controle visível para recolher/minimizar painéis e ampliar o mapa, sem perder o estado da interface.
+- Painel esquerdo: listar todos os Tokens disponíveis para o Mestre, incluindo personagens, monstros, NPCs e demais categorias. Oferecer busca por nome e filtro por categoria; a busca deve priorizar nomes mais próximos do termo digitado, sem deixar resultados relevantes escondidos.
+- A lista lateral esquerda é um catálogo/gerenciador de Tokens; o Mestre pode arrastar um Token para o mapa. Nomes de monstros/personagens aparecem sobre os Tokens no cenário quando aplicável.
+- Painel direito: lista vertical de personagens/jogadores da campanha, com nome, marcador visual do personagem e indicadores compactos de PV e CA. A lista deve ser legível e permitir navegar por vários participantes sem ocupar o mapa.
+- A ficha completa do jogador pode ser aberta pelo menu contextual do Token/personagem com botão direito do mouse; em dispositivos de toque, oferecer gesto/controle equivalente por toque prolongado ou menu explícito.
+- Ao abrir a ficha, mostrar os dados completos do personagem. O painel de personagem também pode exibir um atalho/ícone para abrir a ficha.
+- PV deve ser representado por barra que diminui conforme os PV atuais ficam abaixo dos PV máximos. CA é exibida como valor numérico, sem barra de progresso.
+- Ao selecionar/clicar no marcador de PV/CA ou no Token correspondente, exibir os marcadores/indicadores de vida e defesa de forma clara; a barra de PV deve refletir imediatamente os valores atuais e máximos sincronizados com a ficha.
+- Informações de resistências, vulnerabilidades e imunidades devem ficar acessíveis no cartão do personagem. O texto/área de detalhes pode crescer conforme a quantidade de informações; manter o cartão compacto quando não estiver expandido. Em hover no PC ou toque/clique no celular, revelar os detalhes sem encobrir controles essenciais.
+- Na parte inferior, manter uma faixa de iniciativa mostrando a ordem/participantes. O primeiro da ordem deve ter destaque visual claro; a organização deve permitir identificar quem age primeiro e os seguintes.
+- A interface do Mestre mostra todos os Tokens e controles de gerenciamento, inclusive os que estiverem furtivos/fora de campo, com indicação de estado para o Mestre.
+
+### Tela do Jogador
+- O jogador vê o mapa e somente o próprio personagem/Token e os elementos de iniciativa que lhe forem permitidos.
+- A área de iniciativa deve permanecer visível e mostrar a ordem relevante da campanha.
+- Não exibir a lista administrativa de todos os Tokens nem fichas de outros jogadores.
+- Não enviar ao cliente dados privados de outros personagens, NPCs secretos ou Tokens furtivos; o filtro deve ser aplicado também no servidor, não apenas escondido na interface.
+
+### Layout responsivo para celular
+- Prioridade máxima para a visualização do mapa: em telas pequenas, o mapa deve ocupar praticamente toda a área útil.
+- Não manter três colunas simultâneas no celular. Painel de Tokens, painel de personagens e iniciativa devem virar gavetas, abas ou painéis flutuantes sobre o mapa, recolhíveis individualmente.
+- Por padrão, deixar o mapa visível e maximizado; abrir um painel não deve redimensionar permanentemente o mapa nem reduzir sua área de trabalho.
+- Disponibilizar botões compactos e fáceis de tocar para abrir/fechar lista de Tokens, personagens/fichas e iniciativa. Permitir fechar painéis com ação clara e retornar imediatamente ao mapa.
+- A lista de iniciativa pode ser uma faixa compacta fixa ou painel recolhível, desde que não esconda uma parte excessiva do mapa.
+- Gestos e ações contextuais devem ter equivalentes acessíveis por toque; não depender exclusivamente de botão direito ou hover.
+- Preservar legibilidade de nomes, PV, CA e detalhes sem exigir zoom geral da página; adaptar tamanho e disposição dos cartões à largura disponível.
+
+### Regras de apresentação e interação
+- Os painéis laterais devem ser recolhíveis também no desktop; ao recolhê-los, o mapa expande para usar o espaço liberado.
+- Manter a mesma hierarquia de informação no PC e no celular, adaptando a disposição sem remover funções.
+- A tela do jogador e a do Mestre são visões com permissões diferentes da mesma campanha; não são apenas o mesmo painel com elementos escondidos no CSS.
+- Esta seção registra o conceito visual aprovado pelo usuário. A implementação ainda depende da integração real de fichas, Tokens, iniciativa e permissões online.
