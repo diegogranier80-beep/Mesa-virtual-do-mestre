@@ -342,13 +342,21 @@ function renderPlacedObjects(){
    if(e.button!==0)return;e.stopPropagation();hideMenu();
    state.placedMapObjects.forEach(q=>q.selected=false);p.selected=true;
    world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));
-   if(p.editMode!=='move')return;
-   const origin={x:p.x,y:p.y},begin={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);
+   // Arrastar diretamente pelo corpo do item: não exige selecionar a ferramenta Mover.
+   // As alças continuam reservadas para redimensionar/rotacionar.
+   const origin={x:p.x,y:p.y},begin={x:e.clientX,y:e.clientY};let moved=false;
+   el.setPointerCapture(e.pointerId);el.classList.add('is-dragging');
    const move=ev=>{
-    const x=origin.x+(ev.clientX-begin.x)/(editorZoom||1),y=origin.y+(ev.clientY-begin.y)/(editorZoom||1);
-    const pos=snapPosition(p,x,y);p.x=pos.x;p.y=pos.y;el.style.left=p.x+'px';el.style.top=p.y+'px';
+    const dx=(ev.clientX-begin.x)/(editorZoom||1),dy=(ev.clientY-begin.y)/(editorZoom||1);
+    if(Math.abs(dx)+Math.abs(dy)>1)moved=true;
+    const pos=snapPosition(p,origin.x+dx,origin.y+dy);
+    p.x=pos.x;p.y=pos.y;el.style.left=p.x+'px';el.style.top=p.y+'px';
    };
-   const done=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',done);el.removeEventListener('pointercancel',done);store.set('placedMapObjects',state.placedMapObjects);};
+   const done=()=>{
+    el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',done);el.removeEventListener('pointercancel',done);
+    el.classList.remove('is-dragging');
+    if(moved)store.set('placedMapObjects',state.placedMapObjects);
+   };
    el.addEventListener('pointermove',move);el.addEventListener('pointerup',done);el.addEventListener('pointercancel',done);
   });
   world.appendChild(el);
