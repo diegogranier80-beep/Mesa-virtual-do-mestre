@@ -17,6 +17,7 @@ const state = {
   lights: store.get('mapLights', []),
   tokens: store.get('mapTokens', [])
 };
+state.tokens=state.tokens.map(t=>({...t,type:t.type||'player',onMap:t.onMap??true,ac:t.ac??10,hp:t.hp??10,maxHP:t.maxHP??10}));
 const dieTypes = [4,6,8,10,12,20,100];
 let selectedDie = 20;
 let quantity = 1;
