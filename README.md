@@ -31,7 +31,7 @@ Abra o endereço local exibido pelo Vite.
 
 O escopo completo, incluindo requisitos confirmados, exclusões, pendências e divergências encontradas, está em [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). O planejamento de entregas está em [docs/ROADMAP.md](docs/ROADMAP.md).
 
-Esta versão ainda é um protótipo local. Não há contas, salas online, sincronização em tempo real, permissões seguras, WebRTC/OBS ou APK. Os Tokens atuais não estão integrados às fichas; a biblioteca de texturas ainda contém itens ilustrativos que serão removidos; o editor e as ferramentas de mapa ainda precisam ser reorganizados conforme os requisitos consolidados. A régua foi adicionada ao código, mas ainda precisa de teste funcional e visual em navegador.
+Esta versão ainda é um protótipo local. A arquitetura definida para a versão final usa armazenamento exclusivamente na nuvem, com um save independente por campanha, fichas editáveis pelo Mestre mesmo quando o jogador estiver offline e sincronização em tempo real. Versões substituídas serão mantidas por 24 horas e apagadas automaticamente após a confirmação do novo salvamento. O payload das fichas será compactado para transferência pela Web. Supabase é a opção inicial a avaliar, mas ainda não há projeto conectado, autenticação, banco remoto, RLS ou sincronização real. O protótipo atual ainda usa localStorage em partes do código; a migração deverá preservar os dados até a confirmação de importação na nuvem. Consulte [docs/ONLINE-SYNC.md](docs/ONLINE-SYNC.md), [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) e [docs/ROADMAP.md](docs/ROADMAP.md) para decisões e pendências.
 
 ## Estrutura
 - `legacy/`: arquivo original preservado, sem reescrever sua ficha.
