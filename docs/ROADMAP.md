@@ -22,7 +22,7 @@ O escopo completo e as regras consolidadas estão em [REQUIREMENTS.md](./REQUIRE
 - [ ] Modos Travado e Livre para objetos/chãos.
 - [ ] Camadas, bloqueio, rotação, duplicação, exclusão e desfazer/refazer.
 - [ ] Salvar/reabrir projetos editáveis, importar/exportar projetos e imagens-base.
-- [ ] Histórico de exatamente 3 versões por mapa.
+- [ ] Manter a versão anterior de cada mapa por 24 horas após salvar; depois, apagar automaticamente no servidor, somente após confirmar o novo save.
 
 ## Fase 2 — personagens, fichas e Tokens
 - [ ] Integrar a ficha original preservando integralmente seu layout e funcionamento.
@@ -82,3 +82,18 @@ A aplicação ainda é um protótipo local Vite. Não existem contas, salas onli
 - [ ] Testar todas essas interações com mouse e toque em PC e celular.
 
 **Importante:** estes itens foram consolidados como requisitos nesta atualização; não estão implementados nem testados no navegador apenas por constarem neste documento.
+
+
+## Decisões de nuvem adicionadas em 27/12/2026
+- [ ] Criar projeto Supabase e configurar variáveis públicas do cliente.
+- [ ] Criar schema de campanhas, membros, fichas, mapas, assets e snapshots temporários.
+- [ ] Configurar autenticação, RLS e permissões Mestre/Jogador.
+- [ ] Implementar payload JSON normalizado e comprimido para transferência pela Web.
+- [ ] Implementar saves privados e preferências de compartilhamento: todas, uma, selecionadas ou nenhuma campanha.
+- [ ] Integrar a ficha original por adaptador; Mestre pode editar ficha mesmo com jogador offline.
+- [ ] Implementar salvamento transacional: versão nova confirmada antes de substituir a atual.
+- [ ] Manter snapshots anteriores por 24 horas e executar limpeza automática agendada no servidor.
+- [ ] Migrar dados do localStorage uma única vez; só desativar persistência local depois de confirmar a importação na nuvem.
+- [ ] Validar o plano gratuito com uso real; grupo inicial estimado em 9 pessoas e 4 sessões mensais.
+
+**Não implementado ainda:** backend, autenticação, sincronização, RLS e rotina de limpeza. As caixas acima representam trabalho pendente, não funcionalidades prontas.
