@@ -22,6 +22,7 @@ const state = {
 };
 state.tokens=state.tokens.map(t=>({...t,type:t.type||'player',onMap:t.onMap??true,ac:t.ac??10,hp:t.hp??10,maxHP:t.maxHP??10,stealth:t.stealth??true,darkVision:Math.max(0,Number(t.darkVision)||0)}));
 let editorZoom=1;
+let editorViewportFrame=0;
 const dieTypes = [4,6,8,10,12,20,100];
 let selectedDie = 20;
 let quantity = 1;
@@ -282,9 +283,17 @@ function renderCreatedObjects(){
 function renderPlacedObjects(){
  const world=$('#createMapWorld');if(!world)return;
  world.querySelectorAll('.placed-object,.object-context-menu').forEach(n=>n.remove());
+ const stage=$('#createMapStage');
  const grid=Math.max(1,Number($('#createGridSize').value)||70);
  const snapMode=$('#objectSnap')?.value||'grid';
  const getObject=p=>state.mapObjects.find(x=>x.id===p.objectId);
+ // O mundo cresce conforme o conteúdo, sem uma tela quadrada ou limite fixo.
+ const bounds=state.placedMapObjects.reduce((b,p)=>{const x=Number(p.x)||0,y=Number(p.y)||0,w=Math.max(12,Number(p.w)||grid),h=Math.max(12,Number(p.h)||grid);return{w:Math.max(b.w,x+w+grid),h:Math.max(b.h,y+h+grid)};},{w:Math.max(1200,stage?.clientWidth||1200),h:Math.max(900,stage?.clientHeight||900)});
+ world.style.width=Math.ceil(bounds.w)+'px';world.style.height=Math.ceil(bounds.h)+'px';
+ world.style.minWidth='0';world.style.minHeight='0';
+ const view=stage?.getBoundingClientRect(),worldRect=world.getBoundingClientRect();
+ const margin=grid*3;
+ const visible=view?{left:(stage.scrollLeft-margin)/editorZoom,top:(stage.scrollTop-margin)/editorZoom,right:(stage.scrollLeft+stage.clientWidth+margin)/editorZoom,bottom:(stage.scrollTop+stage.clientHeight+margin)/editorZoom}:null;
  const snapPosition=(p,x,y)=>{
   if(snapMode==='off')return{x,y};
   const others=state.placedMapObjects.filter(q=>q!==p),threshold=Math.max(10,grid*.2);
@@ -321,6 +330,8 @@ function renderPlacedObjects(){
  };
  state.placedMapObjects.forEach(p=>{
   const o=getObject(p);if(!o)return;
+  // Itens fora da câmera permanecem no projeto, mas não ocupam o DOM.
+  if(visible&&(p.x+p.w<visible.left||p.y+p.h<visible.top||p.x>visible.right||p.y>visible.bottom))return;
   p.x=Number(p.x)||0;p.y=Number(p.y)||0;p.w=Math.max(12,Number(p.w)||grid);p.h=Math.max(12,Number(p.h)||grid);p.rotation=Number(p.rotation)||0;
   p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;
   const wall=o.category==='Paredes';
@@ -413,7 +424,7 @@ function renderPlacedObjects(){
   world.appendChild(el);
  });
 }
-function renderEditorGrid(){const w=$('#createMapWorld'),g=Math.max(0,Number($('#createGridSize').value)||0);w.style.setProperty('--editor-grid-size',Math.max(1,g)+'px');w.classList.toggle('grid-on',g>0);}
+function renderEditorGrid(){const w=$('#createMapWorld'),g=Math.max(0,Number($('#createGridSize').value)||0);w.style.setProperty('--editor-grid-size',Math.max(1,g)+'px');w.classList.toggle('grid-on',g>0);w.style.backgroundColor='#fff';}
 function loadEditorBackground(){const w=$('#createMapWorld');w.innerHTML='';if(state.editorMapImage){const img=document.createElement('img');img.className='editor-background';img.src=state.editorMapImage;img.alt='Imagem-base';w.appendChild(img);}renderEditorGrid();renderPlacedObjects();}
 function initMapCreation(){
  $('#objectSnap').addEventListener('change',()=>renderPlacedObjects());
@@ -497,21 +508,22 @@ function initMapCreation(){
   setEditorZoom(editorZoom+(e.deltaY<0?.1:-.1),e.clientX-r.left,e.clientY-r.top);
  },{passive:false});
  editorStage.addEventListener('contextmenu',e=>e.preventDefault());
+ editorStage.addEventListener('scroll',()=>{cancelAnimationFrame(editorViewportFrame);editorViewportFrame=requestAnimationFrame(renderPlacedObjects);},{passive:true});
  editorStage.addEventListener('pointerdown',e=>{
-  const onMap=e.target===editorStage||!!e.target.closest('#createMapWorld');
   const onObject=!!e.target.closest('.placed-object');
-  if(e.button===2||e.button===1||(e.button===0&&e.shiftKey)){
-   e.preventDefault();editorPan={x:e.clientX,y:e.clientY,left:editorStage.scrollLeft,top:editorStage.scrollTop,pointerId:e.pointerId};
+  if(e.button===2||e.button===1||(e.button===0&&(!onObject||e.shiftKey))){
+   e.preventDefault();editorPan={x:e.clientX,y:e.clientY,left:editorStage.scrollLeft,top:editorStage.scrollTop,pointerId:e.pointerId,moved:false};
    editorStage.classList.add('editor-panning');
    try{editorStage.setPointerCapture(e.pointerId);}catch{}
   }
  });
  editorStage.addEventListener('pointermove',e=>{
   if(!editorPan||editorPan.pointerId!==e.pointerId)return;
+  if(Math.hypot(e.clientX-editorPan.x,e.clientY-editorPan.y)>3)editorPan.moved=true;
   editorStage.scrollLeft=editorPan.left-(e.clientX-editorPan.x);
   editorStage.scrollTop=editorPan.top-(e.clientY-editorPan.y);
  });
- const stopEditorPan=e=>{if(!editorPan||e.pointerId!==editorPan.pointerId)return;editorPan=null;editorStage.classList.remove('editor-panning');};
+ const stopEditorPan=e=>{if(!editorPan||e.pointerId!==editorPan.pointerId)return;const clickBlank=!editorPan.moved;editorPan=null;editorStage.classList.remove('editor-panning');if(clickBlank){state.placedMapObjects.forEach(p=>p.selected=false);editorWorld.querySelectorAll('.placed-object').forEach(n=>n.classList.remove('selected'));editorWorld.querySelectorAll('.object-context-menu').forEach(n=>n.remove());}};
  editorStage.addEventListener('pointerup',stopEditorPan);editorStage.addEventListener('pointercancel',stopEditorPan);editorStage.addEventListener('lostpointercapture',stopEditorPan);
  $('#createMapStage').addEventListener('dragover',e=>e.preventDefault());
  $('#createMapStage').addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/object-id');if(!state.mapObjects.some(o=>o.id===id))return;const r=$('#createMapWorld').getBoundingClientRect(),g=Math.max(1,Number($('#createGridSize').value)||70),snap=$('#objectSnap').value;let x=(e.clientX-r.left)/editorZoom,y=(e.clientY-r.top)/editorZoom;const obj=state.mapObjects.find(o=>o.id===id),wall=obj?.category==='Paredes';let w=Math.max(1,Number(obj?.width)||1)*g,h=Math.max(1,Number(obj?.height)||1)*g;if(wall){if(w>=h)h=g;else w=g;}if(snap==='grid'){x=Math.round(x/g)*g;y=Math.round(y/g)*g;}else if(snap==='free'){const others=state.placedMapObjects,threshold=Math.max(10,g*.2);const align=(pos,size,edges)=>{let best=pos,delta=threshold+1;for(const edge of edges)for(const candidate of [pos,pos+size]){const d=edge-candidate;if(Math.abs(d)<Math.abs(delta)){delta=d;best=pos+d;}}return best;};const xs=[],ys=[];others.forEach(q=>{xs.push(q.x,q.x+q.w);ys.push(q.y,q.y+q.h);});x=align(x,w,xs);y=align(y,h,ys);}const p={id:'placed-'+Date.now(),objectId:id,x,y,w,h,tileW:g,tileH:g,moveStep:obj?.moveStep||1,imageMode:obj?.imageMode||'repeat',rotation:0,selected:true,editMode:'move'};state.placedMapObjects.forEach(q=>q.selected=false);state.placedMapObjects.push(p);store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
