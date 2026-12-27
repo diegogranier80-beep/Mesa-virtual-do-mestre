@@ -260,3 +260,10 @@ body.editor-fullscreen .editor-canvas-layout{grid-template-columns:minmax(0,1fr)
 body.editor-fullscreen .create-map-stage{grid-column:1;grid-row:1}
 body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 @media(max-width:850px){body.editor-fullscreen .editor-canvas-layout{grid-template-columns:1fr}}
+
+/* Navegação do editor: pan por arrasto e zoom com a roda */
+.create-map-stage{cursor:grab;overscroll-behavior:contain;touch-action:none}
+.create-map-stage.editor-panning{cursor:grabbing;user-select:none}
+.create-map-stage.editor-panning *{user-select:none}
+.editor-toolbar #editorZoomReset{min-width:54px;font-variant-numeric:tabular-nums}
+@media(max-width:650px){.editor-toolbar .editor-status{flex-basis:100%}}
