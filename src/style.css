@@ -13,12 +13,14 @@
 .grid-control input[type=color]{width:30px;height:30px;padding:2px;background:#15120f;border:1px solid var(--line);border-radius:5px}
 .grid-control input[type=range]{width:76px;accent-color:var(--gold)}
 .grid-control small{color:var(--muted);font-size:9px}
-.map-stage{position:relative;display:block;overflow:hidden;touch-action:pan-y;cursor:grab}
+.map-stage{position:relative;display:block;overflow:hidden;touch-action:none;cursor:grab;background:#080706!important;isolation:isolate}
 .map-stage:active{cursor:grabbing}
-.map-world{position:absolute;left:50%;top:50%;width:max-content;height:max-content;transform-origin:center center;will-change:transform}
-.map-world.grid-on:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,color-mix(in srgb,var(--grid-color) calc(var(--grid-opacity)*100%),transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--grid-color) calc(var(--grid-opacity)*100%),transparent) 1px,transparent 1px);background-size:var(--grid-size) var(--grid-size)}
+.map-stage:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-color:#080706;background-image:linear-gradient(to right,color-mix(in srgb,var(--grid-color,#fff) calc(var(--grid-opacity,.35)*100%),transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--grid-color,#fff) calc(var(--grid-opacity,.35)*100%),transparent) 1px,transparent 1px);background-size:calc(var(--grid-size,70px)*var(--map-zoom,1)) calc(var(--grid-size,70px)*var(--map-zoom,1));background-position:calc(50% + var(--map-pan-x,0px)) calc(50% + var(--map-pan-y,0px))}
+.map-stage:not(.grid-on):before{background-image:none}
+.map-world{position:absolute;z-index:1;left:50%;top:50%;width:max-content;height:max-content;transform-origin:center center;will-change:transform;background:transparent}
+.map-world:after{display:none!important}
 .map-world .map-image{display:block;max-width:none;max-height:none;width:auto;height:auto;user-select:none;pointer-events:none}
-.map-world .map-empty{min-width:280px;min-height:220px;display:flex;justify-content:center}
+.map-world .map-empty{min-width:280px;min-height:220px;display:flex;justify-content:center;background:transparent}
 @media(max-width:650px){.map-toolbar{gap:6px}.grid-control{flex-wrap:wrap}.map-stage{min-height:55vh}.zoom-value{width:62px}}
 
 /* Wall occlusion and simple square-based darkness preview */
@@ -375,7 +377,8 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .create-map-world.grid-on{background-color:#0b0a09!important}
 .create-map-world:not(.grid-on){background-image:none}
 .create-map-world .map-empty{display:none}
-.create-map-world .placed-object{contain:layout paint;will-change:transform}
-.map-stage{background:#080706!important;touch-action:none;cursor:grab}
-.map-stage:active{cursor:grabbing}
-.map-world{background:transparent}
+.create-map-world .editor-background{z-index:0}
+.create-map-world.grid-on:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background-image:linear-gradient(to right,#ffffff20 1px,transparent 1px),linear-gradient(to bottom,#ffffff20 1px,transparent 1px);background-size:var(--editor-grid-size,70px) var(--editor-grid-size,70px)}
+.create-map-world:not(.grid-on):after{display:none}
+.create-map-world .placed-object{contain:layout paint;will-change:transform;z-index:2}
+
