@@ -4,7 +4,7 @@ import './style.css';
 const $ = (s, root=document) => root.querySelector(s);
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem('mvm:'+key)) ?? fallback; } catch { return fallback; } },
-  set(key, value) { localStorage.setItem('mvm:'+key, JSON.stringify(value)); }
+  set(key, value) { try { localStorage.setItem('mvm:'+key, JSON.stringify(value)); return true; } catch (error) { console.error('Não foi possível salvar "'+key+'" no armazenamento local:',error); return false; } }
 };
 const state = {
   dice: store.get('dice', []),
@@ -243,6 +243,7 @@ function renderMapTokens(){
 function renderCharacterSidebar(){
  const token=state.tokens.find(t=>t.id===selectedToken);
  const title=$('#characterSidebarTitle'),content=$('#characterSheetContent');
+ if(token)$('#characterSidebar').classList.remove('panel-collapsed');
  title.textContent=token?.name||'Ficha original';
  const imported=!!store.get('originalSheetHtml','');
  content.innerHTML='<p class="tiny muted">'+(token?'Ficha original associada à seleção: '+escapeHtml(token.name||'Token')+'.':'Importe a ficha HTML original para abrir e editar a ficha completa.')+'</p><label class="btn file-label original-sheet-import">Importar ficha original (.html)<input id="originalSheetFile" type="file" accept=".html,text/html" hidden></label><button class="btn btn-gold" id="openOriginalSheetButton" type="button" '+(imported?'':'disabled')+'>Abrir ficha original</button><p class="tiny muted">O aplicativo abre o arquivo original sem recriar nem substituir o layout. A ficha mantém seus próprios dados locais.</p>';
