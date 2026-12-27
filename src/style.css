@@ -275,8 +275,6 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .object-context-menu button:hover{background:#392d1c;color:#f4d58f}
 .placed-object .resize-handle{display:none}
 .placed-object.selected[data-edit-mode="resize"] .resize-handle{display:block}
-.placed-object.selected .resize-handle{display:block}
-.placed-object:not(.selected) .resize-handle{display:none}
 .rotate-handle{position:absolute;z-index:12;left:calc(50% - 7px);top:-27px;width:14px;height:14px;border:2px solid #21180e;border-radius:50%;background:#f0d18d;cursor:grab;touch-action:none}
 .placed-object:not(.selected) .rotate-handle{display:none}
 .placed-object{transform-origin:center center}
