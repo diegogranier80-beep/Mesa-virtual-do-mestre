@@ -267,7 +267,7 @@ function renderPlacedObjects(){
   p.w=p.w||grid;p.h=p.h||grid;p.rotation=Number(p.rotation)||0;p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;
   const wall=o.category==='Paredes';
   if(wall){if(p.w>=p.h)p.h=grid;else p.w=grid;}
-  const el=document.createElement('div');el.className='placed-object'+(p.selected?' selected':'');el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';el.style.transform='rotate('+p.rotation+'deg)';el.title=o.name;
+  const el=document.createElement('div');el.className='placed-object'+(p.selected?' selected':'');el.dataset.editMode=p.editMode||'move';el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';el.style.transform='rotate('+p.rotation+'deg)';el.title=o.name;
   if(o.image){
    if(p.imageMode==='repeat'){el.style.backgroundImage='url("'+o.image+'")';el.style.backgroundRepeat='repeat';el.style.backgroundSize=(p.tileW||grid)+'px '+(p.tileH||grid)+'px';}
    else {const img=document.createElement('img');img.src=o.image;img.alt=o.name;img.draggable=false;img.style.width='100%';img.style.height='100%';img.style.objectFit='fill';el.appendChild(img);}
