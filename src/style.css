@@ -227,3 +227,13 @@ body.editor-fullscreen .object-creator-layout{margin-left:220px;overflow:auto}
 body.editor-fullscreen .create-map-stage{height:100%;min-height:0}
 body.editor-fullscreen .create-map-world{width:100%;height:100%;min-height:100%;margin:0}
 body.editor-fullscreen .editor-toolbar #exitEditorFullscreen,body.map-fullscreen .map-toolbar #exitMapFullscreen{border-color:#9b7c4c;color:#f2d58e}
+
+/* Live image preview and wall hitbox overlay */
+.object-live-preview{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:5px;background:#17130f}
+.object-live-preview>small{font-size:9px;letter-spacing:.14em;color:var(--gold)}
+.object-image-preview{position:relative;width:100%;height:170px;overflow:hidden;border:1px solid #9b8257;border-radius:4px;background-color:#30291f;background-position:top left;background-repeat:repeat;background-size:48px 48px;display:grid;place-items:center}
+.object-image-preview span{font-size:11px;color:var(--muted);text-align:center;padding:10px}
+.object-image-preview.preview-stretch{background-size:100% 100%;background-repeat:no-repeat}
+.wall-hitbox-preview{background-size:48px 48px}
+.wall-hitbox-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;display:none}
+.wall-hitbox-preview i{z-index:2}
