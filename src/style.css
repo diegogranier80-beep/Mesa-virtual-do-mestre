@@ -368,11 +368,14 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .token-sheet-stats b{font-size:13px;color:#f1d69b}
 
 
-/* Reconstrução inicial do espaço de mapas: área dinâmica, fundo vazio e câmera. */
-.create-map-stage{position:relative;overflow:auto;background:#fff!important;cursor:grab;overscroll-behavior:contain;touch-action:none}
+/* Área de criação: cenário escuro, grade branca translúcida e câmera por arrasto. */
+.create-map-stage{position:relative;overflow:auto;background:#080706!important;cursor:grab;overscroll-behavior:contain;touch-action:none;user-select:none}
 .create-map-stage.editor-panning{cursor:grabbing}
-.create-map-world{position:relative;flex:none;width:1200px;height:900px;min-width:0;min-height:0;margin:0;background-color:#fff!important;background-image:none}
-.create-map-world.grid-on{background-color:#fff!important}
+.create-map-world{position:relative;flex:none;width:1200px;height:900px;min-width:0;min-height:0;margin:0;background-color:#0b0a09!important;background-image:linear-gradient(to right,#ffffff12 1px,transparent 1px),linear-gradient(to bottom,#ffffff12 1px,transparent 1px);background-size:var(--editor-grid-size,70px) var(--editor-grid-size,70px)}
+.create-map-world.grid-on{background-color:#0b0a09!important}
+.create-map-world:not(.grid-on){background-image:none}
 .create-map-world .map-empty{display:none}
-
 .create-map-world .placed-object{contain:layout paint;will-change:transform}
+.map-stage{background:#080706!important;touch-action:none;cursor:grab}
+.map-stage:active{cursor:grabbing}
+.map-world{background:transparent}
