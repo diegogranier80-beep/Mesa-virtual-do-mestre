@@ -115,3 +115,8 @@
 .audio-layer-label{font-size:9px;color:var(--muted);font-weight:400}
 .audio-row .btn{padding:7px 10px}
 @media(max-width:650px){.audio-console-head{flex-direction:column}.audio-master{width:100%;justify-content:space-between}.audio-layer-mix{grid-template-columns:1fr}.intensity-control{flex-wrap:wrap}.token-tabs .asset-category{font-size:9px;padding:6px}.token-stat-inputs{grid-template-columns:repeat(3,minmax(0,1fr))}.token-list-row{align-items:stretch}.token-map-stats{font-size:8px}}
+
+.token-map-stats{min-width:70px;gap:4px;padding:4px 6px}
+.token-stat-line{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px}
+.token-stat-line small{font-size:8px;color:#e0d4c2}
+.token-ac-track i{background:#a9956b}
