@@ -244,7 +244,7 @@ function renderCharacterSidebar(){
  const title=$('#characterSidebarTitle'),content=$('#characterSheetContent');
  if(token)$('#characterSidebar').classList.remove('panel-collapsed');
  title.textContent=token?.name||'Ficha original';
- const imported=!!store.get('originalSheetHtml','');
+ const imported=true;
  content.innerHTML='<p class="tiny muted">'+(token?'Ficha original associada à seleção: '+escapeHtml(token.name||'Token')+'.':'Importe a ficha HTML original para abrir e editar a ficha completa.')+'</p><label class="btn file-label original-sheet-import">Importar ficha original (.html)<input id="originalSheetFile" type="file" accept=".html,text/html" hidden></label><button class="btn btn-gold" id="openOriginalSheetButton" type="button" '+(imported?'':'disabled')+'>Abrir ficha original</button><p class="tiny muted">O aplicativo abre o arquivo original sem recriar nem substituir o layout. A ficha mantém seus próprios dados locais.</p>';
  $('#originalSheetFile').onchange=async e=>{
   const file=e.target.files?.[0];if(!file)return;
@@ -261,13 +261,12 @@ function renderCharacterSidebar(){
 }
 function openOriginalSheet(token){
  const html=store.get('originalSheetHtml','');
- if(!html){alert('Importe primeiro o arquivo HTML original da ficha.');return;}
  const dialog=document.createElement('dialog');dialog.className='original-sheet-dialog';
  const head=document.createElement('div');head.className='original-sheet-dialog-head';
  const label=document.createElement('b');label.textContent='FICHA ORIGINAL'+(token?' · '+(token.name||'Token'):'');
  const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.className='btn';
  head.append(label,close);
- const frame=document.createElement('iframe');frame.className='original-sheet-frame';frame.title='Ficha original de D&D';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-downloads');frame.srcdoc=html;
+ const frame=document.createElement('iframe');frame.className='original-sheet-frame';frame.title='Ficha original de D&D';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-downloads');if(html)frame.srcdoc=html;else frame.src='/legacy/Ficha-DnD-original.html';
  dialog.append(head,frame);document.body.appendChild(dialog);
  close.onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
