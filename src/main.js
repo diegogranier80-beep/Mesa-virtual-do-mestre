@@ -756,9 +756,8 @@ function mapPoint(e){
 }
 stage.addEventListener('pointerdown',e=>{
   if(e.button!==0||!$('#mapWorld .map-image'))return;
-  if(mapMode==='player')return;
   if(mapMode==='player'&&selectedToken){e.preventDefault();const p=mapPoint(e);const token=state.tokens.find(t=>t.id===selectedToken);if(token&&!token.stealth){token.x=p.x;token.y=p.y;store.set('mapTokens',state.tokens);renderMapTokens();}return;}
-  if(mapTool==='pan')return;
+  if(mapMode==='player'||mapTool==='pan')return;
   e.preventDefault();stage.setPointerCapture(e.pointerId);
   const p=mapPoint(e);
   if(mapTool==='wall'){wallStart=p;wallPreview={x:p.x,y:p.y,w:0,h:0};renderVision();}
