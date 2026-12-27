@@ -308,3 +308,12 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .hitbox-ne{right:-6px;top:-6px}.hitbox-nw{left:-6px;top:-6px}
 .hitbox-se{right:-6px;bottom:-6px}.hitbox-sw{left:-6px;bottom:-6px}
 .object-context-menu .delete-object-action{color:#ef9a88;border-top:1px solid #ffffff20;margin-top:3px;padding-top:11px}
+
+/* Transformações 2D com atalhos familiares */
+.placed-object-visual{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.create-map-stage.transforming-move{cursor:grabbing}
+.create-map-stage.transforming-rotate{cursor:crosshair}
+.create-map-stage.transforming-scale{cursor:nwse-resize}
+.editor-shortcut-guide{display:flex;flex-wrap:wrap;gap:6px;padding:7px 10px;margin:0 0 8px;border:1px solid #ffffff18;border-radius:5px;background:#15120f;color:#bdb09c;font-size:10px}
+.editor-shortcut-guide kbd{padding:2px 5px;border:1px solid #766344;border-radius:3px;background:#282116;color:#f1d69b;font:inherit}
+@media(max-width:650px){.editor-shortcut-guide{font-size:9px}}
