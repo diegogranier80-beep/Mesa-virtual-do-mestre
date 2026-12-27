@@ -14,7 +14,8 @@ const state = {
   history: store.get('history', []),
   mapUrl: null,
   walls: store.get('mapWalls', []),
-  lights: store.get('mapLights', [])
+  lights: store.get('mapLights', []),
+  tokens: store.get('mapTokens', [])
 };
 const dieTypes = [4,6,8,10,12,20,100];
 let selectedDie = 20;
@@ -74,7 +75,7 @@ $('#app').innerHTML = `
 
     <section class="view" id="mapa">
       <div class="eyebrow">CENÁRIO</div><h1>Mapa da sessão</h1><p class="muted">Abra uma imagem de mapa do seu computador para visualizar durante a sessão.</p>
-      <div class="panel map-tools map-toolbar">
+      <div class="panel map-tools map-toolbar"><div class="mode-switch"><button class="btn tool-active" id="editorMode">Editor de mapas</button><button class="btn" id="playerMode">Modo do jogador</button></div><span class="toolbar-sep"></span>
         <label class="btn btn-gold file-label">Carregar mapa<input id="mapUpload" type="file" accept="image/*" hidden /></label>
         <button class="btn" id="mapClear">Fechar mapa</button>
         <span class="toolbar-sep"></span>
@@ -95,9 +96,9 @@ $('#app').innerHTML = `
         <button class="btn" id="clearWalls" type="button">Limpar paredes</button>
         <button class="btn" id="clearLights" type="button">Limpar luzes</button>
       </div>
-      <div class="map-stage" id="mapStage" tabindex="0" aria-label="Área do mapa; arraste com botão direito ou botão do meio para mover">
+      <div class="map-workspace" id="mapWorkspace"><aside class="asset-sidebar" id="textureSidebar"><div class="asset-head"><div><small>BIBLIOTECA</small><b>Texturas</b></div><label class="btn btn-gold asset-import">＋ Importar<input id="textureUpload" type="file" accept="image/*" multiple hidden></label></div><div class="asset-categories" id="textureCategories"></div><div class="texture-grid" id="textureGrid"></div><p class="asset-hint">Selecione uma textura para visualizar. A aplicação sobre o mapa será definida na próxima etapa do editor.</p></aside><aside class="asset-sidebar token-sidebar" id="tokenSidebar" hidden><div class="asset-head"><div><small>MODO DE JOGADOR</small><b>Tokens visíveis</b></div></div><form id="tokenForm" class="token-form"><input id="tokenName" maxlength="32" placeholder="Nome do personagem" required><button class="btn btn-gold">＋ Criar</button></form><div id="playerTokenList" class="player-token-list"></div><p class="asset-hint">Prévia local: Tokens furtivos não aparecem. Permissões reais dependem da futura sala online.</p></aside><div class="map-stage" id="mapStage" tabindex="0" aria-label="Área do mapa; arraste com botão direito ou botão do meio para mover">
         <div class="map-world" id="mapWorld"><div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div></div>
-      </div>
+      </div></div>
       <p class="tiny muted">Zoom de 10% a 1000%, com ajustes de 10%, 50% ou valor manual. Arraste com o botão direito/do meio para mover o mapa. A grade pode ser redimensionada livremente; valores maiores criam menos quadrados. Os controles de câmera estão preparados para sincronização com jogadores quando a transmissão online for implementada.</p>
     </section>
 
@@ -109,6 +110,37 @@ $('#app').innerHTML = `
 </main>
 <footer> MESA VIRTUAL DO MESTRE <span>•</span> PROJETO EM DESENVOLVIMENTO </footer>`;
 
+const textureCategories=['Todas','Chão','Paredes','Portas','Objetos','Decoração','Iluminação','Natureza','Outros'];
+const builtInTextures=[
+['Pedra antiga','Chão','stone'],['Lajes de mármore','Chão','marble'],['Tábuas de madeira','Chão','wood'],['Terra batida','Chão','earth'],
+['Tijolos','Paredes','brick'],['Pedra escura','Paredes','darkstone'],['Porta de madeira','Portas','door'],['Portão de ferro','Portas','iron'],
+['Barril','Objetos','barrel'],['Mesa','Objetos','table'],['Tapete','Decoração','rug'],['Cristal mágico','Iluminação','crystal'],
+['Grama','Natureza','grass'],['Areia','Natureza','sand'],['Água','Natureza','water'],['Textura personalizada','Outros','custom']];
+let activeTextureCategory='Todas',selectedTexture=null,customTextures=[],mapMode='editor',selectedToken=null;
+function renderTextures(){
+ const all=builtInTextures.map((t,i)=>({id:'builtin-'+i,name:t[0],category:t[1],kind:t[2]})).concat(customTextures);
+ $('#textureCategories').innerHTML=textureCategories.map(c=>'<button class="asset-category '+(c===activeTextureCategory?'selected':'')+'" data-texture-category="'+c+'">'+c+'</button>').join('');
+ $('#textureCategories').querySelectorAll('[data-texture-category]').forEach(b=>b.onclick=()=>{activeTextureCategory=b.dataset.textureCategory;renderTextures();});
+ const shown=all.filter(t=>activeTextureCategory==='Todas'||t.category===activeTextureCategory);
+ $('#textureGrid').innerHTML=shown.map(t=>'<button class="texture-card '+(selectedTexture===t.id?'selected':'')+'" data-texture-id="'+t.id+'"><span class="texture-thumb texture-'+(t.kind||'custom')+'" '+(t.url?'style="background-image:url('+t.url+')"':'')+'></span><span>'+escapeHtml(t.name)+'</span></button>').join('');
+ $('#textureGrid').querySelectorAll('[data-texture-id]').forEach(b=>b.onclick=()=>{selectedTexture=b.dataset.textureId;renderTextures();});
+}
+function setMapMode(mode){
+ mapMode=mode;$('#editorMode').classList.toggle('tool-active',mode==='editor');$('#playerMode').classList.toggle('tool-active',mode==='player');
+ $('#textureSidebar').hidden=mode!=='editor';$('#tokenSidebar').hidden=mode!=='player';renderPlayerTokens();renderVision();
+}
+$('#editorMode').onclick=()=>setMapMode('editor');$('#playerMode').onclick=()=>setMapMode('player');
+$('#textureUpload').onchange=e=>{Array.from(e.target.files||[]).forEach(file=>{if(file.type.startsWith('image/'))customTextures.push({id:'custom-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:file.name.replace(/\.[^.]+$/,''),category:'Outros',kind:'custom',url:URL.createObjectURL(file)});});activeTextureCategory='Outros';renderTextures();e.target.value='';};
+$('#tokenForm').onsubmit=e=>{e.preventDefault();const name=$('#tokenName').value.trim();if(!name)return;state.tokens.push({id:'token-'+Date.now(),name,x:120+state.tokens.length*24,y:120+state.tokens.length*24,stealth:false});store.set('mapTokens',state.tokens);$('#tokenName').value='';renderPlayerTokens();renderMapTokens();};
+function renderPlayerTokens(){
+ const visible=state.tokens.filter(t=>!t.stealth);
+ $('#playerTokenList').innerHTML=visible.length?visible.map(t=>'<button class="player-token '+(selectedToken===t.id?'selected':'')+'" data-token-select="'+t.id+'"><span class="token-avatar">'+escapeHtml(t.name.slice(0,1).toUpperCase())+'</span><span>'+escapeHtml(t.name)+'</span></button>').join(''):'<p class="empty-line">Nenhum Token público criado.</p>';
+ $('#playerTokenList').querySelectorAll('[data-token-select]').forEach(b=>b.onclick=()=>{selectedToken=b.dataset.tokenSelect;renderPlayerTokens();});
+}
+function renderMapTokens(){
+ const layer=$('#tokenLayer');if(!layer)return;layer.innerHTML='';
+ state.tokens.filter(t=>!t.stealth).forEach(t=>{const b=document.createElement('button');b.className='map-token'+(selectedToken===t.id?' selected':'');b.style.left=t.x+'px';b.style.top=t.y+'px';b.textContent=t.name.slice(0,1).toUpperCase();b.title=t.name;b.addEventListener('pointerdown',e=>{if(mapMode!=='player')return;e.stopPropagation();selectedToken=t.id;const start=mapPoint(e),origin={x:t.x,y:t.y};b.setPointerCapture(e.pointerId);const move=ev=>{const p=mapPoint(ev);t.x=Math.max(0,origin.x+p.x-start.x);t.y=Math.max(0,origin.y+p.y-start.y);b.style.left=t.x+'px';b.style.top=t.y+'px';};const end=()=>{b.removeEventListener('pointermove',move);store.set('mapTokens',state.tokens);renderPlayerTokens();};b.addEventListener('pointermove',move);b.addEventListener('pointerup',end,{once:true});});layer.appendChild(b);});
+}
 function navigate(id) {
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));
   document.querySelectorAll('.nav[data-target]').forEach(v=>v.classList.toggle('active',v.dataset.target===id));
@@ -163,7 +195,7 @@ $('#mapUpload').onchange=e=>{
   const f=e.target.files?.[0];if(!f)return;
   if(state.mapUrl)URL.revokeObjectURL(state.mapUrl);
   state.mapUrl=URL.createObjectURL(f);
-  $('#mapWorld').innerHTML=`<img class="map-image" src="${state.mapUrl}" alt="Mapa carregado" /><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas>`;
+  $('#mapWorld').innerHTML=`<img class="map-image" src="${state.mapUrl}" alt="Mapa carregado" /><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas><div class="token-layer" id="tokenLayer"></div>`;
   $('#mapWorld').querySelector('.map-image').addEventListener('load',()=>{setupVisionCanvas();applyMapTransform();});
   applyMapTransform();
 };
@@ -207,7 +239,7 @@ function setupVisionCanvas(){
   if(!img||!canvas)return;
   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
   canvas.style.width=img.naturalWidth+'px';canvas.style.height=img.naturalHeight+'px';
-  renderVision();
+  renderVision();renderMapTokens();
 }
 function segmentHitsRect(x1,y1,x2,y2,r){
   let t0=0,t1=1,dx=x2-x1,dy=y2-y1;
@@ -223,7 +255,7 @@ function renderVision(){
   if(!canvas||!img||!img.naturalWidth)return;
   const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
   ctx.clearRect(0,0,w,h);
-  const playerView=visionMode.value==='players';
+  const playerView=visionMode.value==='players'||mapMode==='player';
   if(playerView){
     ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect(0,0,w,h);
     const cell=Math.max(8,Number($('#gridSize').value)||70);
@@ -254,6 +286,7 @@ stage.addEventListener('pointerdown',e=>{
   if(e.button!==0||mapTool==='pan'||!$('#mapWorld .map-image'))return;
   e.preventDefault();stage.setPointerCapture(e.pointerId);
   const p=mapPoint(e);
+  if(mapMode==='player'&&selectedToken){const token=state.tokens.find(t=>t.id===selectedToken);if(token&&!token.stealth){token.x=p.x;token.y=p.y;store.set('mapTokens',state.tokens);renderMapTokens();}return;}
   if(mapTool==='wall'){wallStart=p;wallPreview={x:p.x,y:p.y,w:0,h:0};renderVision();}
   else if(mapTool==='light'){state.lights.push({x:p.x,y:p.y});store.set('mapLights',state.lights);renderVision();setMapTool('pan');}
 });
@@ -276,5 +309,6 @@ stage.addEventListener('pointerdown',e=>{
 stage.addEventListener('pointermove',e=>{if(!drag)return;panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;applyMapTransform();});
 stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
 applyMapTransform();
+renderTextures();renderPlayerTokens();
 renderDice();renderHistory();renderInitiative();renderEncounters();
 initExtras();
