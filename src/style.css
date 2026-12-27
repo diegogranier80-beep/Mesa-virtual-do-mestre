@@ -73,7 +73,7 @@
 .player-token-list{display:flex;flex-direction:column;gap:5px}
 .player-token{display:flex;align-items:center;gap:9px;padding:7px;border:1px solid transparent;background:#211c17;border-radius:6px;color:#ddd2c2;text-align:left;font-size:11px}
 .player-token.selected{border-color:var(--gold);background:#d9b96e18}
-.token-avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#4d4437;border:1px solid #c5a66a;color:#f4dfb2;font:14px Georgia,serif}
+.token-avatar{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:grid;place-items:center;background:#4d4437 url('/assets/token-frame.webp') center/contain no-repeat;border:0;color:#f4dfb2;font:14px Georgia,serif;filter:drop-shadow(0 1px 2px #0009)}
 .token-layer{position:absolute;inset:0;z-index:4;pointer-events:none}
 .map-token{position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;padding:0;border:0;border-radius:50%;background:transparent;color:#f6e7c9;font:bold 15px Georgia,serif;box-shadow:none;pointer-events:auto;touch-action:none;cursor:grab;transition:filter .15s}
 .map-token.selected{filter:drop-shadow(0 0 5px #e5c47a)}
