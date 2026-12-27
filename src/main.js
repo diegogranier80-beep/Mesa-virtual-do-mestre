@@ -188,7 +188,9 @@ seedStarterCatalog();
 let activeTextureCategory='Chão',selectedTexture=null,customTextures=[],mapMode='master',selectedToken=null,activeTokenTab='players';
 function setMapMode(mode){
  mapMode=mode;$('#editorMode').classList.toggle('tool-active',mode==='master');$('#playerMode').classList.toggle('tool-active',mode==='player');
- $('#tokenSidebar').hidden=mode==='player';renderTokenLists();renderVision();renderMapTokens();
+ $('#tokenSidebar').hidden=mode==='player';
+ ['zoomOut','zoomIn','zoomStep10','zoomStep50','zoomReset','zoomValue'].forEach(id=>{const control=$('#'+id);if(control)control.disabled=mode==='player';});
+ renderTokenLists();renderVision();renderMapTokens();
 }
 $('#editorMode').onclick=()=>setMapMode('master');$('#playerMode').onclick=()=>setMapMode('player');
 document.querySelectorAll('[data-token-tab]').forEach(b=>b.onclick=()=>{activeTokenTab=b.dataset.tokenTab;renderTokenLists();});
