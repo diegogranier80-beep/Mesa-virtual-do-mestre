@@ -15,7 +15,11 @@
 - [ ] Testes de segurança das políticas RLS.
 
 ## Fase 3 — mapa e ferramentas de mesa
-- [ ] Mapa com grade, zoom, pan, camadas e tokens arrastáveis.
+- [x] Controles locais de grade, zoom e pan.
+- [x] Protótipo local de hitbox retangular de parede, visão escura por quadrados e fontes de luz com alcance configurável.
+- [ ] Mapa com camadas e tokens arrastáveis.
+- [ ] Persistência de paredes/luzes por projeto de mapa e histórico de versões (3 versões por mapa).
+- [ ] Visão escura e bloqueio de visão sincronizados e autorizados no servidor para cada jogador.
 - [ ] Visibilidade de tokens e fichas de monstros controlada pelo Mestre.
 - [x] Protótipo de testes de atributo/perícia com fórmula visível e testes contra a morte locais.
 - [ ] Rolagens compartilhadas e rolagens secretas do Mestre.
