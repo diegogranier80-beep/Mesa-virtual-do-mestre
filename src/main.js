@@ -83,7 +83,7 @@ $('#app').innerHTML = `
       <div class="map-editor-shell">
         <aside class="map-editor-menu"><div class="editor-menu-title">ESPAÇO DE TRABALHO</div><button class="editor-menu-item active" data-create-panel="mapa-editor">▧ <span>Editor do mapa</span></button><button class="editor-menu-item" data-create-panel="objetos-editor">▦ <span>Criador de objetos</span></button><div class="editor-menu-divider"></div><div class="editor-menu-title">CATEGORIAS</div><div id="objectCategoryMenu" class="object-category-menu"></div><p class="editor-menu-note">Biblioteca inicial com materiais prontos. Use o Criador de objetos para adicionar suas próprias imagens.</p></aside>
         <section class="map-editor-main">
-          <div class="map-editor-panel active" id="mapa-editor"><div class="editor-toolbar"><button class="btn" id="exitEditorFullscreen" type="button">↙ Sair da tela cheia</button><button class="btn" id="toggleObjectLibrary" type="button">☷ Biblioteca</button><button class="btn" id="editorZoomOut" type="button" title="Diminuir zoom">−</button><button class="btn" id="editorZoomReset" type="button" title="Redefinir zoom">100%</button><button class="btn" id="editorZoomIn" type="button" title="Aumentar zoom">＋</button><span class="editor-status">Arraste com botão direito ou roda pressionada para mover · roda para zoom</span><label class="btn btn-gold file-label">＋ Imagem-base<input id="createMapUpload" type="file" accept="image/*" hidden></label><button class="btn" id="createMapClear">Limpar área</button><label class="grid-control">Grade <input id="createGridSize" type="number" min="0" max="1000" value="70"></label><label class="grid-control">Encaixe <select id="objectSnap"><option value="locked">Travado</option><option value="free">Livre</option></select></label><button class="btn" id="createMapSave">Salvar projeto</button><button class="btn btn-gold" id="sendMapToSession">Abrir na transmissão</button><span id="createMapStatus" class="editor-status">Salvo neste dispositivo</span></div>
+          <div class="map-editor-panel active" id="mapa-editor"><div class="editor-toolbar"><button class="btn" id="exitEditorFullscreen" type="button">↙ Sair da tela cheia</button><button class="btn" id="toggleObjectLibrary" type="button">☷ Biblioteca</button><button class="btn" id="editorZoomOut" type="button" title="Diminuir zoom">−</button><button class="btn" id="editorZoomReset" type="button" title="Redefinir zoom">100%</button><button class="btn" id="editorZoomIn" type="button" title="Aumentar zoom">＋</button><span class="editor-status">Arraste com botão direito ou roda pressionada para mover · roda para zoom</span><label class="btn btn-gold file-label">＋ Imagem-base<input id="createMapUpload" type="file" accept="image/*" hidden></label><button class="btn" id="createMapClear">Limpar área</button><label class="grid-control">Grade <input id="createGridSize" type="number" min="0" max="1000" value="70"></label><label class="grid-control">Encaixe <select id="objectSnap"><option value="grid">Encaixe ativado</option><option value="free">Modo Livre</option><option value="off">Encaixe desativado</option></select></label><button class="btn" id="createMapSave">Salvar projeto</button><button class="btn btn-gold" id="sendMapToSession">Abrir na transmissão</button><span id="createMapStatus" class="editor-status">Salvo neste dispositivo</span></div>
             <div class="editor-canvas-layout"><aside class="editor-object-library"><div class="asset-head"><div><small>BIBLIOTECA</small><b id="objectLibraryTitle">Chão</b></div></div><div id="objectLibraryList" class="object-library-list"></div><p class="asset-hint">Arraste um item para a área de trabalho. Ele começa em 1 quadrado.</p></aside><div class="create-map-stage" id="createMapStage"><div class="create-map-world grid-on" id="createMapWorld"><div class="map-empty"><span>▧</span><b>Área de criação vazia</b><small>Carregue uma imagem-base ou arraste itens da biblioteca.</small></div></div></div></div>
           </div>
           <div class="map-editor-panel" id="objetos-editor"><div class="editor-toolbar"><div><div class="eyebrow">BIBLIOTECA DE ELEMENTOS</div><h2>Criador de objetos</h2></div></div><div class="object-creator-layout">
@@ -230,32 +230,74 @@ function renderCreatedObjects(){
 }
 function renderPlacedObjects(){
  const world=$('#createMapWorld');if(!world)return;
- world.querySelectorAll('.placed-object').forEach(n=>n.remove());
+ world.querySelectorAll('.placed-object,.object-context-menu').forEach(n=>n.remove());
  const grid=Math.max(1,Number($('#createGridSize').value)||70);
+ const snapMode=$('#objectSnap')?.value||'grid';
+ const isWall=p=>state.mapObjects.find(o=>o.id===p.objectId)?.category==='Paredes';
+ const snapPosition=(p,x,y)=>{
+  if(snapMode==='off')return{x,y};
+  const candidates=state.placedMapObjects.filter(q=>q!==p);
+  const threshold=Math.max(8,grid*.18);
+  const snapAxis=(value,edges)=>{
+   let best=value,dist=threshold;
+   for(const edge of edges){const d=Math.abs(value-edge);if(d<dist){best=edge;dist=d;}}
+   return best;
+  };
+  let xx=x,yy=y;
+  if(snapMode==='grid'){xx=Math.round(xx/grid)*grid;yy=Math.round(yy/grid)*grid;}
+  const edgesX=[],edgesY=[];
+  candidates.forEach(q=>{edgesX.push(q.x,q.x+q.w);edgesY.push(q.y,q.y+q.h);});
+  xx=snapAxis(xx,edgesX);yy=snapAxis(yy,edgesY);
+  if(snapMode==='grid'){
+   const right=snapAxis(xx+p.w,edgesX);if(Math.abs(right-(xx+p.w))<threshold)xx=right-p.w;
+   const bottom=snapAxis(yy+p.h,edgesY);if(Math.abs(bottom-(yy+p.h))<threshold)yy=bottom-p.h;
+  }
+  return{x:xx,y:yy};
+ };
+ let menu=world.querySelector('.object-context-menu');
+ if(!menu){menu=document.createElement('div');menu.className='object-context-menu';menu.hidden=true;menu.innerHTML='<button type="button" data-action="resize">Redimensionar</button><button type="button" data-action="rotate">Rotacionar</button>';world.appendChild(menu);}
+ let menuTarget=null;
+ menu.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+  if(!menuTarget)return;
+  const p=menuTarget;p.selected=true;p.editMode=btn.dataset.action;
+  menu.hidden=true;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();
+ });
  state.placedMapObjects.forEach(p=>{
   const o=state.mapObjects.find(x=>x.id===p.objectId);if(!o)return;
-  p.w=p.w||grid;p.h=p.h||grid;p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;
-  const el=document.createElement('div');el.className='placed-object'+(p.selected?' selected':'');el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';el.title=o.name;
+  p.w=p.w||grid;p.h=p.h||grid;p.rotation=Number(p.rotation)||0;p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;
+  const wall=o.category==='Paredes';
+  if(wall){if(p.w>=p.h)p.h=grid;else p.w=grid;}
+  const el=document.createElement('div');el.className='placed-object'+(p.selected?' selected':'');el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';el.style.transform='rotate('+p.rotation+'deg)';el.title=o.name;
   if(o.image){
    if(p.imageMode==='repeat'){el.style.backgroundImage='url("'+o.image+'")';el.style.backgroundRepeat='repeat';el.style.backgroundSize=(p.tileW||grid)+'px '+(p.tileH||grid)+'px';}
    else {const img=document.createElement('img');img.src=o.image;img.alt=o.name;img.draggable=false;img.style.width='100%';img.style.height='100%';img.style.objectFit='fill';el.appendChild(img);}
   } else el.classList.add('texture-'+(o.kind||'stone'));
   const mode=document.createElement('select');mode.className='placed-image-mode';mode.title='Modo de imagem';mode.innerHTML='<option value="repeat">Repetir</option><option value="stretch">Esticar</option>';mode.value=p.imageMode;mode.addEventListener('pointerdown',e=>e.stopPropagation());mode.addEventListener('change',e=>{p.imageMode=e.target.value;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});el.appendChild(mode);
-  const handles=['n','s','e','w','ne','nw','se','sw'];
+  const handles=wall?(p.w>=p.h?['e','w']:['n','s']):['n','s','e','w','ne','nw','se','sw'];
   handles.forEach(dir=>{const h=document.createElement('i');h.className='resize-handle handle-'+dir;h.dataset.handle=dir;h.addEventListener('pointerdown',e=>{
-    e.preventDefault();e.stopPropagation();p.selected=true;const sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,ow=p.w,oh=p.h;
-    h.setPointerCapture(e.pointerId);
-    const move=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;let x=ox,y=oy,w=ow,hh=oh;
+    if(p.editMode!=='resize')return;
+    e.preventDefault();e.stopPropagation();const sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,ow=p.w,oh=p.h;h.setPointerCapture(e.pointerId);
+    const move=ev=>{const dx=(ev.clientX-sx),dy=(ev.clientY-sy);let x=ox,y=oy,w=ow,hh=oh;
       if(dir.includes('e'))w=Math.max(12,ow+dx);if(dir.includes('s'))hh=Math.max(12,oh+dy);
       if(dir.includes('w')){w=Math.max(12,ow-dx);x=ox+(ow-w);}if(dir.includes('n')){hh=Math.max(12,oh-dy);y=oy+(oh-hh);}
+      if(wall){if(ow>=oh){hh=grid;y=oy;}else{w=grid;x=ox;}}
       p.x=x;p.y=y;p.w=w;p.h=hh;el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';el.style.height=hh+'px';
     };
     const done=()=>{h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',done);store.set('placedMapObjects',state.placedMapObjects);};
     h.addEventListener('pointermove',move);h.addEventListener('pointerup',done);h.addEventListener('pointercancel',done);
   });el.appendChild(h);});
-  el.addEventListener('pointerdown',e=>{if(e.target.closest('.resize-handle,.placed-image-mode'))return;if(e.button!==0)return;e.stopPropagation();p.selected=true;world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));const origin={x:p.x,y:p.y},begin={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);const move=ev=>{let x=origin.x+ev.clientX-begin.x,y=origin.y+ev.clientY-begin.y;if($('#objectSnap').value==='locked'){const step=Math.max(0.5,Number(p.moveStep||o.moveStep)||1)*grid;x=Math.round(x/step)*step;y=Math.round(y/step)*step;}p.x=x;p.y=y;el.style.left=x+'px';el.style.top=y+'px';};const done=()=>{el.removeEventListener('pointermove',move);store.set('placedMapObjects',state.placedMapObjects);};el.addEventListener('pointermove',move);el.addEventListener('pointerup',done,{once:true});el.addEventListener('pointercancel',done,{once:true});});
+  if(p.editMode==='rotate'){
+   const rh=document.createElement('i');rh.className='rotate-handle';rh.title='Arraste para girar';rh.addEventListener('pointerdown',e=>{
+    e.preventDefault();e.stopPropagation();const rect=el.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2,startAngle=Math.atan2(e.clientY-cy,e.clientX-cx),initial=p.rotation;
+    rh.setPointerCapture(e.pointerId);const move=ev=>{const angle=Math.atan2(ev.clientY-cy,ev.clientX-cx);p.rotation=initial+(angle-startAngle)*180/Math.PI;el.style.transform='rotate('+p.rotation+'deg)';};
+    const done=()=>{rh.removeEventListener('pointermove',move);store.set('placedMapObjects',state.placedMapObjects);};rh.addEventListener('pointermove',move);rh.addEventListener('pointerup',done);rh.addEventListener('pointercancel',done);
+   });el.appendChild(rh);
+  }
+  el.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();menuTarget=p;world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));p.selected=true;const wr=world.getBoundingClientRect();menu.style.left=(e.clientX-wr.left+world.scrollLeft)+'px';menu.style.top=(e.clientY-wr.top+world.scrollTop)+'px';menu.hidden=false;});
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('.resize-handle,.rotate-handle,.placed-image-mode'))return;if(e.button!==0)return;e.stopPropagation();menu.hidden=true;p.selected=true;world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));const origin={x:p.x,y:p.y},begin={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);const move=ev=>{let x=origin.x+(ev.clientX-begin.x)/editorZoom,y=origin.y+(ev.clientY-begin.y)/editorZoom;const pos=snapPosition(p,x,y);p.x=pos.x;p.y=pos.y;el.style.left=p.x+'px';el.style.top=p.y+'px';};const done=()=>{el.removeEventListener('pointermove',move);store.set('placedMapObjects',state.placedMapObjects);};el.addEventListener('pointermove',move);el.addEventListener('pointerup',done,{once:true});el.addEventListener('pointercancel',done,{once:true});});
   world.appendChild(el);
  });
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.object-context-menu,.placed-object'))menu.hidden=true;},{once:true});
 }
 function renderEditorGrid(){const w=$('#createMapWorld'),g=Math.max(0,Number($('#createGridSize').value)||0);w.style.setProperty('--editor-grid-size',Math.max(1,g)+'px');w.classList.toggle('grid-on',g>0);}
 function loadEditorBackground(){const w=$('#createMapWorld');w.innerHTML='';if(state.editorMapImage){const img=document.createElement('img');img.className='editor-background';img.src=state.editorMapImage;img.alt='Imagem-base';w.appendChild(img);}renderEditorGrid();renderPlacedObjects();}
@@ -309,7 +351,7 @@ function initMapCreation(){
  const stopEditorPan=e=>{if(!editorPan||e.pointerId!==editorPan.pointerId)return;editorPan=null;editorStage.classList.remove('editor-panning');};
  editorStage.addEventListener('pointerup',stopEditorPan);editorStage.addEventListener('pointercancel',stopEditorPan);
  $('#createMapStage').addEventListener('dragover',e=>e.preventDefault());
- $('#createMapStage').addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/object-id');if(!state.mapObjects.some(o=>o.id===id))return;const r=$('#createMapWorld').getBoundingClientRect(),g=Math.max(1,Number($('#createGridSize').value)||70);let x=(e.clientX-r.left)/editorZoom,y=(e.clientY-r.top)/editorZoom;if($('#objectSnap').value==='locked'){x=Math.round(x/g)*g;y=Math.round(y/g)*g;}const obj=state.mapObjects.find(o=>o.id===id);const step=Math.max(0.5,Number(obj?.moveStep)||1)*g;if($('#objectSnap').value==='locked'){x=Math.round(x/step)*step;y=Math.round(y/step)*step;}state.placedMapObjects.push({id:'placed-'+Date.now(),objectId:id,x,y,w:Math.max(1,Number(obj?.width)||1)*g,h:Math.max(1,Number(obj?.height)||1)*g,tileW:g,tileH:g,moveStep:obj?.moveStep||1,imageMode:obj?.imageMode||'repeat'});store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
+ $('#createMapStage').addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/object-id');if(!state.mapObjects.some(o=>o.id===id))return;const r=$('#createMapWorld').getBoundingClientRect(),g=Math.max(1,Number($('#createGridSize').value)||70);let x=(e.clientX-r.left)/editorZoom,y=(e.clientY-r.top)/editorZoom;const obj=state.mapObjects.find(o=>o.id===id),wall=obj?.category==='Paredes';let w=Math.max(1,Number(obj?.width)||1)*g,h=Math.max(1,Number(obj?.height)||1)*g;if(wall){if(w>=h)h=g;else w=g;}if($('#objectSnap').value==='grid'){x=Math.round(x/g)*g;y=Math.round(y/g)*g;}const p={id:'placed-'+Date.now(),objectId:id,x,y,w,h,tileW:g,tileH:g,moveStep:obj?.moveStep||1,imageMode:obj?.imageMode||'repeat',rotation:0,selected:true,editMode:'move'};state.placedMapObjects.forEach(q=>q.selected=false);state.placedMapObjects.push(p);store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
  $('#sendMapToSession').onclick=()=>{if(!state.editorMapImage){$('#createMapStatus').textContent='Adicione uma imagem-base primeiro.';return;}state.mapUrl=state.editorMapImage;$('#mapWorld').innerHTML='<img class="map-image" src="'+state.mapUrl+'" alt="Mapa"><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas><div class="token-layer" id="tokenLayer"></div>';const img=$('#mapWorld .map-image');img.addEventListener('load',()=>{setupVisionCanvas();applyMapTransform();});navigate('mapa');};
  if(state.editorMapImage)loadEditorBackground();else{renderEditorGrid();renderPlacedObjects();}
  $('#toggleTokenPanel').onclick=()=>$('#tokenSidebar').classList.toggle('panel-collapsed');
