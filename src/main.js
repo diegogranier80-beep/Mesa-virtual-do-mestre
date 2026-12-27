@@ -283,10 +283,11 @@ function mapPoint(e){
   return {x:Math.max(0,Math.min(img.naturalWidth,(e.clientX-rect.left)/scale)),y:Math.max(0,Math.min(img.naturalHeight,(e.clientY-rect.top)/scale))};
 }
 stage.addEventListener('pointerdown',e=>{
-  if(e.button!==0||mapTool==='pan'||!$('#mapWorld .map-image'))return;
+  if(e.button!==0||!$('#mapWorld .map-image'))return;
+  if(mapMode==='player'&&selectedToken){e.preventDefault();const p=mapPoint(e);const token=state.tokens.find(t=>t.id===selectedToken);if(token&&!token.stealth){token.x=p.x;token.y=p.y;store.set('mapTokens',state.tokens);renderMapTokens();}return;}
+  if(mapTool==='pan')return;
   e.preventDefault();stage.setPointerCapture(e.pointerId);
   const p=mapPoint(e);
-  if(mapMode==='player'&&selectedToken){const token=state.tokens.find(t=>t.id===selectedToken);if(token&&!token.stealth){token.x=p.x;token.y=p.y;store.set('mapTokens',state.tokens);renderMapTokens();}return;}
   if(mapTool==='wall'){wallStart=p;wallPreview={x:p.x,y:p.y,w:0,h:0};renderVision();}
   else if(mapTool==='light'){state.lights.push({x:p.x,y:p.y});store.set('mapLights',state.lights);renderVision();setMapTool('pan');}
 });
