@@ -175,3 +175,31 @@ Divergências que precisam ser corrigidas:
 - Confirmar o arquivo de ficha de referência correto entre os arquivos legados enviados, antes de fazer integração.
 - Definir backend/serviços e limites de armazenamento quando a arquitetura online for iniciada.
 
+
+
+## 13. Requisitos adicionais confirmados em 27/12/2026
+
+### Interface de mapa em tela cheia
+- Na Transmissão do Mapa, o mapa deve ocupar toda a área útil da janela, sem ficar confinado a um quadro pequeno ou encolhido para acomodar menus.
+- Ferramentas, zoom, controles e painéis devem ficar em barras/painéis flutuantes nos cantos ou laterais, sobre o mapa.
+- Painéis de Tokens, objetos e ferramentas devem poder ser recolhidos; abri-los não deve reduzir permanentemente a área principal do mapa.
+- A interface deve usar a mesma lógica responsiva no PC e no celular; no celular, controles podem virar gavetas/painéis sobrepostos.
+- A tela de Criação de Mapas também deve privilegiar uma área de trabalho ampla, com biblioteca e ferramentas recolhíveis/flutuantes em vez de consumir a maior parte do espaço.
+
+### Redimensionamento de imagens e objetos já colocados
+- Qualquer imagem ou objeto já colocado no mapa deve poder ser redimensionado depois da colocação.
+- Alças nas laterais esquerda/direita alteram a largura; alças superior/inferior alteram a altura; alças nos quatro cantos alteram ambas.
+- Largura e altura devem poder ser alteradas independentemente, sem forçar proporção, salvo quando o usuário escolher explicitamente travar a proporção.
+- O redimensionamento deve funcionar por mouse e toque e persistir as dimensões ao soltar.
+
+### Repetir ou esticar imagem
+- Cada imagem/objeto com textura deve oferecer escolha individual entre **Repetir (Tile/Repeat)** e **Esticar (Stretch)**.
+- Repetir: preencher a área repetindo a textura, sem deformar cada repetição.
+- Esticar: ampliar a imagem para preencher toda a área, permitindo deformação proporcional conforme largura/altura definidas.
+- A escolha deve permanecer salva no projeto e ser editável depois.
+
+### Escala e tamanho inicial
+- Toda imagem/objeto colocado no mapa começa com tamanho de **1 m × 1 m** (um quadrado de 1 metro por 1 metro), adaptado à escala da grade atual.
+- O tamanho inicial é apenas um padrão: depois de colocado, pode ser ampliado/reduzido livremente em largura e altura.
+- Se a escala da grade for alterada, a relação entre quadrados e metros deve continuar clara; não interpretar pixels como metros sem conversão pela escala configurada.
+- Imagens-base de mapas podem naturalmente ter dimensões maiores e não devem ser forçadas a 1 m × 1 m.
