@@ -26,7 +26,7 @@ export function initExtras(){
   function setMusicState(next){musicState=next;intensity=next==='explore'?25:next==='combat'?85:100;$('#intensity').value=String(intensity);$('#intensityValue').textContent=intensity+'%';refreshVolumes();document.querySelectorAll('[data-music-state]').forEach(b=>b.classList.toggle('selected',b.dataset.musicState===next));if(next==='victory'){const scene=scenes[selected];scene.tracks.effects.filter(t=>/vit[oó]ria|victory/i.test(t.name)).forEach(t=>playTrack(t,false));}else if(next==='combat'){scenes[selected].tracks.music.filter(t=>/combate|combat/i.test(t.name)).forEach(t=>playTrack(t,true));}}
   function drawAudio(){
     $('#audioCategories').innerHTML=scenes.map((s,i)=>'<button class="audio-cat '+(i===selected?'selected':'')+'" data-scene="'+i+'">'+sceneIcons[i]+' '+esc(s.name)+' <small>'+layers.reduce((n,l)=>n+s.tracks[l].length,0)+'</small></button>').join('');
-    $('#audioCategories').querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.scene);drawAudio();});
+    $('#audioCategories').querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>{playing.forEach(a=>{a.pause();a.currentTime=0;});playing=[];scenes.forEach(sc=>layers.forEach(l=>sc.tracks[l].forEach(t=>t.audio=null)));selected=Number(b.dataset.scene);drawAudio();playScene();});
     $('#audioCategoryTitle').textContent=scenes[selected].name;
     const scene=scenes[selected],all=layers.flatMap(l=>scene.tracks[l].map(t=>({...t,layer:l})));
     $('#audioCount').textContent=all.length+' faixas/efeitos';
