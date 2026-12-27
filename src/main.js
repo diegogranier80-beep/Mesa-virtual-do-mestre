@@ -80,8 +80,8 @@ $('#app').innerHTML = `
     </section>
     <section class="view" id="mapa">
       <div class="eyebrow">MESA VIRTUAL</div><h1>Mapa</h1>
-      <div class="panel map-tools map-toolbar" id="mapToolbar"><button class="btn" id="exitMapFullscreen" type="button">↙ Sair da tela cheia</button><div class="mode-switch"><button class="btn tool-active" id="editorMode">Visão do Mestre</button><button class="btn" id="playerMode">Prévia do jogador</button></div><span class="map-online-status" id="mapOnlineStatus">Offline · conexão online não configurada</span><span class="toolbar-sep"></span><label class="btn btn-gold file-label">Carregar imagem<input id="mapUpload" type="file" accept="image/*" hidden /></label><button class="btn" id="mapClear">Fechar mapa</button><span class="toolbar-sep"></span><button class="btn" id="zoomOut">−</button><input id="zoomValue" class="zoom-value" type="number" min="10" max="1000" step="1" value="100" aria-label="Zoom em porcentagem" /><span class="muted">%</span><button class="btn" id="zoomIn">+</button><button class="btn" id="zoomStep10">+10</button><button class="btn" id="zoomStep50">+50</button><button class="btn" id="zoomReset">100%</button><label class="grid-control">Grade <input id="gridSize" type="number" min="0" max="1000" step="1" value="70" /><small>px por quadrado · 0 desativa</small></label><span class="toolbar-sep"></span><button class="btn" id="visionPreviewToggle" type="button">◉ Visão: Mestre</button><div hidden><button id="wallTool" type="button"></button><button id="lightTool" type="button"></button><button id="clearWalls" type="button"></button><button id="clearLights" type="button"></button><input id="lightRadius" type="number" value="6"><input id="gridOpacity" type="number" min="0" max="100" value="35"><input id="gridColor" type="color" value="#ffffff"><select id="visionMode"><option value="master">Mestre</option><option value="players">Jogadores</option></select></div><span class="toolbar-sep"></span><span class="grid-control">Áreas temporárias</span><button class="btn" id="areaCircleTool" type="button">◯ Circular</button><button class="btn" id="areaConeTool" type="button">△ Cone</button><button class="btn" id="areaLineTool" type="button">／ Reta</button></div>
-      <div class="map-workspace transmission-workspace"><aside class="asset-sidebar token-sidebar" id="tokenSidebar"><div class="asset-head"><div><small>PARTICIPANTES</small><b>Lista da mesa</b></div></div><div class="token-tabs"><button class="asset-category selected" data-token-tab="players">Jogadores</button><button class="asset-category" data-token-tab="npcs">NPCs</button></div><section id="tokenListPanel"><div id="playerTokenList" class="player-token-list"></div></section></aside><button class="map-panel-toggle" id="toggleTokenPanel" type="button">☷ Participantes</button><button class="map-sheet-toggle" id="toggleCharacterPanel" type="button">▤ Ficha</button><div class="map-stage" id="mapStage" tabindex="0" aria-label="Mapa da mesa"><div class="map-world" id="mapWorld"><div class="map-empty map-empty-select"><span>▧</span><b>Nenhum mapa selecionado</b><small>Clique aqui para escolher um mapa.</small><button class="btn btn-gold" id="chooseMapButton" type="button">Escolher mapa</button></div></div><div class="map-initiative-strip" id="mapInitiativeStrip" aria-live="polite"></div><div class="table-dice-tray" id="tableDiceTray" aria-live="polite"><div class="table-dice-model" id="tableDiceModel">d20</div><div class="table-dice-info"><b id="tableDiceTitle">Selecione um Token</b><small id="tableDiceDetail">As rolagens aparecerão aqui na mesa.</small></div><button class="table-dice-close" id="tableDiceClose" type="button">×</button></div></div><aside class="character-sidebar" id="characterSidebar"><div class="character-sidebar-head"><small>FICHA COMPLETA</small><b id="characterSidebarTitle">Ficha original</b></div><div id="characterSheetContent" class="character-sheet-content"></div></aside>
+      <div class="panel map-tools map-toolbar" id="mapToolbar"><button class="btn" id="exitMapFullscreen" type="button">↙ Sair da tela cheia</button><div class="mode-switch"><button class="btn tool-active" id="editorMode">Visão do Mestre</button><button class="btn" id="playerMode">Prévia do jogador</button></div><select id="quickRollAbility" class="quick-roll-ability" aria-label="Atributo para rolagem"><option value="STR">Força</option><option value="DEX">Destreza</option><option value="CON">Constituição</option><option value="INT">Inteligência</option><option value="WIS">Sabedoria</option><option value="CHA">Carisma</option></select><button class="btn btn-gold" id="quickRollButton" type="button">Rolar d20</button><span class="map-online-status" id="mapOnlineStatus">Offline · conexão online não configurada</span><span class="toolbar-sep"></span><label class="btn btn-gold file-label">Carregar imagem<input id="mapUpload" type="file" accept="image/*" hidden /></label><button class="btn" id="mapClear">Fechar mapa</button><span class="toolbar-sep"></span><button class="btn" id="zoomOut">−</button><input id="zoomValue" class="zoom-value" type="number" min="10" max="1000" step="1" value="100" aria-label="Zoom em porcentagem" /><span class="muted">%</span><button class="btn" id="zoomIn">+</button><button class="btn" id="zoomStep10">+10</button><button class="btn" id="zoomStep50">+50</button><button class="btn" id="zoomReset">100%</button><label class="grid-control">Grade <input id="gridSize" type="number" min="0" max="1000" step="1" value="70" /><small>px por quadrado · 0 desativa</small></label><span class="toolbar-sep"></span><button class="btn" id="visionPreviewToggle" type="button">◉ Visão: Mestre</button><div hidden><button id="wallTool" type="button"></button><button id="lightTool" type="button"></button><button id="clearWalls" type="button"></button><button id="clearLights" type="button"></button><input id="lightRadius" type="number" value="6"><input id="gridOpacity" type="number" min="0" max="100" value="35"><input id="gridColor" type="color" value="#ffffff"><select id="visionMode"><option value="master">Mestre</option><option value="players">Jogadores</option></select></div><span class="toolbar-sep"></span><span class="grid-control">Áreas temporárias</span><button class="btn" id="areaCircleTool" type="button">◯ Circular</button><button class="btn" id="areaConeTool" type="button">△ Cone</button><button class="btn" id="areaLineTool" type="button">／ Reta</button></div>
+      <div class="map-workspace transmission-workspace"><aside class="asset-sidebar token-sidebar" id="tokenSidebar"><div class="asset-head"><div><small>PARTICIPANTES</small><b>Lista da mesa</b></div></div><div class="token-create-form" id="tokenCreateForm"><label>Nome do Token<input id="newTokenName" maxlength="60" placeholder="Nome do personagem" required></label><label>Tipo<select id="newTokenType"><option value="player">Jogador</option><option value="npc">NPC</option></select></label><label>Retrato<input id="newTokenImage" type="file" accept="image/*"></label><div class="token-stat-inputs"><label>CA<input id="newTokenAC" type="number" min="0" max="40" value="10"></label><label>PV<input id="newTokenHP" type="number" min="1" max="999" value="10"></label></div><button class="btn btn-gold" id="createTokenButton" type="button">Criar Token</button></div><input id="tokenSearch" class="token-search" type="search" placeholder="Pesquisar jogador ou NPC..."><section class="token-list-section"><b>JOGADORES</b><div id="playersTokenList" class="player-token-list"></div></section><section class="token-list-section"><b>NPCs</b><div id="npcsTokenList" class="player-token-list"></div></section></aside><button class="map-panel-toggle" id="toggleTokenPanel" type="button">☷ Participantes</button><button class="map-sheet-toggle" id="toggleCharacterPanel" type="button">▤ Ficha</button><div class="map-stage" id="mapStage" tabindex="0" aria-label="Mapa da mesa"><div class="map-world" id="mapWorld"><div class="map-empty map-empty-select"><span>▧</span><b>Nenhum mapa selecionado</b><small>Clique aqui para escolher um mapa.</small><button class="btn btn-gold" id="chooseMapButton" type="button">Escolher mapa</button></div></div><div class="map-initiative-strip" id="mapInitiativeStrip" aria-live="polite"></div><div class="table-dice-tray" id="tableDiceTray" aria-live="polite"><div class="table-dice-model" id="tableDiceModel">d20</div><div class="table-dice-info"><b id="tableDiceTitle">Selecione um Token</b><small id="tableDiceDetail">As rolagens aparecerão aqui na mesa.</small></div><button class="table-dice-close" id="tableDiceClose" type="button">×</button></div></div><aside class="character-sidebar" id="characterSidebar"><div class="character-sidebar-head"><small>FICHA COMPLETA</small><b id="characterSidebarTitle">Ficha original</b></div><div id="characterSheetContent" class="character-sheet-content"></div></aside>
     </section>
 
     
@@ -175,19 +175,34 @@ function setMapMode(mode){
 $('#editorMode').onclick=()=>setMapMode('master');$('#playerMode').onclick=()=>setMapMode('player');
 document.querySelectorAll('[data-token-tab]').forEach(b=>b.onclick=()=>{activeTokenTab=b.dataset.tokenTab;renderTokenLists();});
 function renderTokenLists(){
- document.querySelectorAll('[data-token-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.tokenTab===activeTokenTab));
- const list=state.tokens.filter(t=>(t.type||'player')===(activeTokenTab==='npcs'?'npc':'player'));
- $('#playerTokenList').innerHTML=list.length?list.map(t=>'<div class="token-list-row"><button type="button" class="player-token '+(selectedToken===t.id?'selected':'')+'" data-token-select="'+t.id+'"><span class="token-avatar">'+escapeHtml((t.name||'?').slice(0,1).toUpperCase())+'</span><span>'+escapeHtml(t.name||'Sem nome')+'</span></button></div>').join(''):'<p class="empty-line">Nenhum registro nesta categoria.</p>';
- $('#playerTokenList').querySelectorAll('[data-token-select]').forEach(b=>{
-  const token=state.tokens.find(t=>t.id===b.dataset.tokenSelect);
-  b.onclick=()=>{selectedToken=b.dataset.tokenSelect;renderTokenLists();renderCharacterSidebar();renderMapTokens();};
-  b.oncontextmenu=e=>{e.preventDefault();if(token)showTokenContextMenu(token,e.clientX,e.clientY);};
-  let holdTimer=null,moved=false;
-  b.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;moved=false;holdTimer=setTimeout(()=>{holdTimer=null;if(!moved&&token)showTokenContextMenu(token,e.clientX,e.clientY);},550);});
-  b.addEventListener('pointermove',()=>{moved=true;if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}});
-  ['pointerup','pointercancel','pointerleave'].forEach(type=>b.addEventListener(type,()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}}));
- });
+ const query=($('#tokenSearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
+ const renderList=(type,targetId)=>{
+  const target=$('#'+targetId);if(!target)return;
+  const list=state.tokens.filter(t=>(t.type||'player')===type&&(t.name||'').toLocaleLowerCase('pt-BR').includes(query));
+  target.innerHTML=list.length?list.map(t=>'<div class="token-list-row"><button type="button" draggable="true" class="player-token '+(selectedToken===t.id?'selected':'')+'" data-token-select="'+t.id+'"><span class="token-avatar">'+escapeHtml((t.name||'?').slice(0,1).toUpperCase())+'</span><span>'+escapeHtml(t.name||'Sem nome')+'</span></button></div>').join(''):'<p class="empty-line">Nenhum registro encontrado.</p>';
+  target.querySelectorAll('[data-token-select]').forEach(b=>{
+   const token=state.tokens.find(t=>t.id===b.dataset.tokenSelect);
+   b.onclick=()=>{selectedToken=b.dataset.tokenSelect;renderTokenLists();renderCharacterSidebar();renderMapTokens();};
+   b.draggable=true;b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/token-id',token.id);e.dataTransfer.effectAllowed='copy';});
+   b.oncontextmenu=e=>{e.preventDefault();if(token)showTokenContextMenu(token,e.clientX,e.clientY);};
+   let holdTimer=null,moved=false;
+   b.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;moved=false;const x=e.clientX,y=e.clientY;holdTimer=setTimeout(()=>{holdTimer=null;if(!moved&&token)showTokenContextMenu(token,x,y);},550);});
+   b.addEventListener('pointermove',()=>{moved=true;if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}});
+   ['pointerup','pointercancel','pointerleave'].forEach(type=>b.addEventListener(type,()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}}));
+  });
+ };
+ renderList('player','playersTokenList');renderList('npc','npcsTokenList');
 }
+$('#tokenSearch').addEventListener('input',renderTokenLists);
+$('#createTokenButton').onclick=async()=>{
+ const name=$('#newTokenName').value.trim();if(!name){alert('Informe o nome do Token.');return;}
+ const file=$('#newTokenImage').files?.[0];let image='';
+ if(file){if(!file.type.startsWith('image/')){alert('Selecione uma imagem válida.');return;}image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});}
+ const hp=Math.max(1,Number($('#newTokenHP').value)||10);
+ const token={id:'token-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name,type:$('#newTokenType').value,image,ac:Math.max(0,Number($('#newTokenAC').value)||10),hp,maxHP:hp,x:0,y:0,onMap:false,stealth:true,darkVision:0,sheet:{abilities:{STR:0,DEX:0,CON:0,INT:0,WIS:0,CHA:0},skills:{},proficiencyBonus:2,advantage:false}};
+ state.tokens.push(token);store.set('mapTokens',state.tokens);$('#newTokenName').value='';$('#newTokenImage').value='';renderTokenLists();selectedToken=token.id;renderCharacterSidebar();renderMapTokens();
+};
+
 function tokenCanSeePoint(x,y){
  const cell=Math.max(8,Number($('#gridSize').value)||70);
  for(const light of state.lights){
@@ -214,7 +229,7 @@ function renderMapTokens(){
   const frame=document.createElement('img');frame.className='map-token-frame';frame.src='/assets/token-frame.webp';frame.alt='';frame.draggable=false;
   b.append(portrait,frame);
   const stats=document.createElement('div');stats.className='token-map-stats';
-  const acBlock=document.createElement('div');acBlock.className='token-stat-line';const acLabel=document.createElement('small');acLabel.textContent='CA '+(t.ac??10);const acTrack=document.createElement('div');acTrack.className='token-hp-track token-ac-track';const acFill=document.createElement('i');acFill.style.width=Math.min(100,Math.max(0,(Number(t.ac)||0)/30*100))+'%';acTrack.append(acFill);acBlock.append(acLabel,acTrack);
+  const acBlock=document.createElement('div');acBlock.className='token-stat-line token-ac-only';const acLabel=document.createElement('small');acLabel.textContent='CA '+(t.ac??10);acBlock.append(acLabel);
   const hpBlock=document.createElement('div');hpBlock.className='token-stat-line';const max=Math.max(1,Number(t.maxHP)||1),current=Math.max(0,Number(t.hp)||0);const hpLabel=document.createElement('small');hpLabel.textContent='PV '+current+'/'+max;const hp=document.createElement('div');hp.className='token-hp-track';const fill=document.createElement('i');fill.style.width=Math.min(100,current/max*100)+'%';hp.append(fill);hpBlock.append(hpLabel,hp);
   stats.append(acBlock,hpBlock);wrap.append(b,stats);
   b.addEventListener('pointerdown',e=>{if(mapMode!=='player')return;e.stopPropagation();const start=mapPoint(e),origin={x:t.x,y:t.y};b.setPointerCapture(e.pointerId);const move=ev=>{const p=mapPoint(ev);t.x=Math.max(0,origin.x+p.x-start.x);t.y=Math.max(0,origin.y+p.y-start.y);wrap.style.left=t.x+'px';wrap.style.top=t.y+'px';};const end=()=>{b.removeEventListener('pointermove',move);store.set('mapTokens',state.tokens);renderVision();renderMapTokens();};b.addEventListener('pointermove',move);b.addEventListener('pointerup',end,{once:true});});
@@ -586,7 +601,7 @@ function initMapCreation(){
    }
    items.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+paint+'" stroke="none" transform="rotate('+rotation+' '+(x+w/2)+' '+(y+h/2)+')"/>');
   });
-  return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><rect width="100%" height="100%" fill="#fff"/><defs>'+defs.join('')+'</defs>'+items.join('')+'</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><defs>'+defs.join('')+'</defs>'+items.join('')+'</svg>';
  }
  $('#sendMapToSession').onclick=async()=>{
   const status=$('#createMapStatus');
@@ -644,6 +659,21 @@ function renderHistory(){
   $('#historyList').innerHTML=state.history.length?state.history.slice().reverse().map(h=>`<div class="history-item"><span>${h.expr}</span><b>${h.total}</b><small>${h.results.join(' · ')}</small></div>`).join(''):'<p class="empty-line">Nenhuma rolagem realizada.</p>';
   $('#statRolls').textContent=state.history.length;
 }
+function showTableDiceResult(title,results,total,modifier=0,source='Mesa',detail=''){
+ const tray=$('#tableDiceTray');if(!tray)return;
+ tray.classList.add('has-result');$('#tableDiceModel').textContent=results.length===1?'d20':'d'+selectedDie;
+ $('#tableDiceTitle').textContent=title+' · '+total;
+ $('#tableDiceDetail').textContent=(detail||results.join(' + '))+(modifier?(' '+(modifier>0?'+ ':'− ')+Math.abs(modifier)+' = '+total):'')+' · '+source;
+}
+$('#tableDiceClose').onclick=()=>$('#tableDiceTray').classList.remove('has-result');
+$('#quickRollButton').onclick=()=>{
+ const token=state.tokens.find(t=>t.id===selectedToken),ability=$('#quickRollAbility').value;
+ const raw=token?.sheet?.abilities?.[ability],modifier=Number(raw)||0;
+ const natural=Math.floor(Math.random()*20)+1,total=natural+modifier,expr='1d20'+(token?(modifier>=0?' + ':' − ')+Math.abs(modifier):'');
+ const results=[natural];state.history.push({expr,total,results,time:Date.now()});state.history=state.history.slice(-60);store.set('history',state.history);renderHistory();
+ $('#diceResult').innerHTML='<span>'+total+'</span><small>'+expr+' · natural '+natural+'</small>';
+ showTableDiceResult(token?(token.name+' · '+ability):'Rolagem livre',results,total,modifier,token?'Token selecionado':'Mesa','Natural '+natural);
+};
 $('#rollBtn').onclick=()=>{const results=Array.from({length:quantity},()=>Math.floor(Math.random()*selectedDie)+1),total=results.reduce((a,b)=>a+b,0),expr=quantity+'d'+selectedDie;state.history.push({expr,total,results,time:Date.now()});state.history=state.history.slice(-60);store.set('history',state.history);$('#diceResult').innerHTML='<span>'+total+'</span><small>'+expr+' · '+results.join(' + ')+'</small>';renderHistory();showTableDiceResult('Rolagem livre',results,total,0,'Mesa','');};
 $('#clearHistory').onclick=()=>{state.history=[];store.set('history',[]);renderHistory();};
 function renderInitiative(){
@@ -700,6 +730,15 @@ function openMapPicker(){
  });
  d.addEventListener('click',e=>{if(e.target===d)d.close();});document.body.appendChild(d);d.showModal();
 }
+$('#mapStage').addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('text/token-id')){e.preventDefault();e.dataTransfer.dropEffect='copy';}});
+$('#mapStage').addEventListener('drop',e=>{
+ const id=e.dataTransfer.getData('text/token-id');if(!id)return;e.preventDefault();
+ const source=state.tokens.find(t=>t.id===id);if(!source)return;
+ const rect=world.getBoundingClientRect(),scale=zoom/100;
+ const x=Math.max(0,(e.clientX-rect.left)/scale),y=Math.max(0,(e.clientY-rect.top)/scale);
+ const copy={...source,id:'token-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),x,y,onMap:true,stealth:true,sheet:JSON.parse(JSON.stringify(source.sheet||{}))};
+ state.tokens.push(copy);selectedToken=copy.id;store.set('mapTokens',state.tokens);renderTokenLists();renderMapTokens();renderCharacterSidebar();
+});
 $('#mapStage').addEventListener('click',e=>{if(!$('#mapWorld .map-image')&&e.target.closest('.map-empty'))openMapPicker();});
 
 let zoom=100,panX=0,panY=0,drag=null;
