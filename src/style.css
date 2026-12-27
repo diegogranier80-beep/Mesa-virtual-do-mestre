@@ -416,3 +416,18 @@ body.map-fullscreen .map-initiative-strip{left:50%;right:auto;bottom:8px;max-wid
 
 .map-sheet-toggle{display:none}
 @media(max-width:900px){body.map-fullscreen .map-sheet-toggle{display:block;position:absolute;z-index:65;left:125px;bottom:8px;padding:10px 14px;border:1px solid #8b7044;border-radius:6px;background:#211a12;color:#f1d69b}}
+
+/* Grade desenhada sobre o mapa selecionado, acompanhando zoom e pan */
+.map-stage:before{background-image:none!important}
+.map-world.grid-on:after{content:"";display:block!important;position:absolute;inset:0;z-index:4;pointer-events:none;background-image:linear-gradient(to right,color-mix(in srgb,var(--grid-color,#fff) calc(var(--grid-opacity,.35)*100%),transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--grid-color,#fff) calc(var(--grid-opacity,.35)*100%),transparent) 1px,transparent 1px);background-size:var(--grid-size,70px) var(--grid-size,70px);background-position:0 0}
+.map-world:not(.grid-on):after{display:none!important}
+.map-world .vision-canvas{z-index:5}
+#visionPreviewToggle{white-space:nowrap}
+.map-toolbar.compact-tools{gap:5px;padding:6px}
+.map-toolbar.compact-tools .toolbar-sep{display:none}
+.map-toolbar.compact-tools #zoomOut,.map-toolbar.compact-tools #zoomIn,.map-toolbar.compact-tools #zoomStep10,.map-toolbar.compact-tools #zoomStep50,.map-toolbar.compact-tools #zoomReset,.map-toolbar.compact-tools #gridSize,.map-toolbar.compact-tools #areaCircleTool,.map-toolbar.compact-tools #areaConeTool,.map-toolbar.compact-tools #areaLineTool,.map-toolbar.compact-tools #visionPreviewToggle{width:34px;height:34px;min-width:34px;padding:0;display:inline-grid;place-items:center;font-size:0;border-radius:4px}
+.map-toolbar.compact-tools #zoomOut:after{content:"−";font-size:17px}.map-toolbar.compact-tools #zoomIn:after{content:"+";font-size:17px}.map-toolbar.compact-tools #zoomStep10:after{content:"10";font-size:10px}.map-toolbar.compact-tools #zoomStep50:after{content:"50";font-size:10px}.map-toolbar.compact-tools #zoomReset:after{content:"100";font-size:10px}.map-toolbar.compact-tools #areaCircleTool:after{content:"◯";font-size:17px}.map-toolbar.compact-tools #areaConeTool:after{content:"△";font-size:17px}.map-toolbar.compact-tools #areaLineTool:after{content:"／";font-size:17px}.map-toolbar.compact-tools #visionPreviewToggle:after{content:"◉";font-size:17px}
+.map-toolbar.compact-tools label.grid-control{display:none}
+.map-toolbar.compact-tools #gridSize{display:inline-block;width:50px;height:34px;padding:2px;text-align:center;font-size:11px}
+.map-toolbar.compact-tools #zoomValue{width:48px;height:34px;padding:3px;font-size:11px}
+@media(max-width:900px){body.map-fullscreen .map-toolbar{max-height:24vh;overflow-x:auto;overflow-y:hidden;flex-wrap:wrap}body.map-fullscreen .map-stage{isolation:isolate}.map-toolbar.compact-tools{flex-wrap:nowrap;overflow-x:auto}}
