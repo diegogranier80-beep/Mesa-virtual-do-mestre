@@ -97,3 +97,20 @@ A aplicação ainda é um protótipo local Vite. Não existem contas, salas onli
 - [ ] Validar o plano gratuito com uso real; grupo inicial estimado em 9 pessoas e 4 sessões mensais.
 
 **Não implementado ainda:** backend, autenticação, sincronização, RLS e rotina de limpeza. As caixas acima representam trabalho pendente, não funcionalidades prontas.
+
+
+## Interface da Mesa do Mestre e do Jogador — referência de 27/12/2026
+- [ ] Desktop Mestre: organizar tela em painel esquerdo de busca/categorias/lista de Tokens, mapa central dominante e painel direito de personagens com PV/CA e acesso à ficha.
+- [ ] Permitir arrastar Tokens do catálogo esquerdo para o mapa; Mestre enxerga e gerencia todos os Tokens, inclusive furtivos.
+- [ ] Adicionar busca por nome e filtro por categoria no catálogo de Tokens.
+- [ ] Abrir ficha completa pelo menu contextual (botão direito no PC; toque prolongado/menu explícito no celular).
+- [ ] Exibir PV como barra proporcional aos PV atuais/máximos e CA somente como número; integrar ambos à ficha.
+- [ ] Exibir resistências, vulnerabilidades e imunidades em detalhes expansíveis nos cartões dos personagens.
+- [ ] Exibir iniciativa em faixa inferior, destacando quem age primeiro.
+- [ ] Visão Jogador: mostrar mapa, próprio personagem e iniciativa permitida; ocultar fichas alheias e dados privados também no servidor.
+- [ ] Painéis recolhíveis/expansíveis no desktop; mapa cresce quando painéis são recolhidos.
+- [ ] Mobile: mapa maximizado por padrão; listas e iniciativa em gavetas/overlays recolhíveis, sem três colunas simultâneas.
+- [ ] Oferecer equivalentes por toque para menu contextual e detalhes que no PC usam botão direito/hover.
+- [ ] Testar responsividade em telas pequenas e grandes; garantir que abrir painéis não encolha permanentemente o mapa.
+
+**Referência:** imagem de interface enviada pelo usuário em 27/12/2026. Trata-se de orientação visual aproximada; não está implementada nem validada no navegador.
