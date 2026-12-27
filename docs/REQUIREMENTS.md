@@ -86,7 +86,7 @@ São áreas independentes:
 - Importar projeto preservando elementos separados, camadas, hitboxes, posições e configurações.
 - Importar PNG/JPG como imagem-base para edição.
 - Biblioteca para organizar e reutilizar mapas em campanhas.
-- Manter exatamente as 3 versões mais recentes por mapa. Ao salvar a quarta, excluir a mais antiga somente depois que a nova salvar corretamente. Permitir abrir/restaurar versões mantidas.
+- Ao atualizar um mapa, manter a versão anterior por 24 horas. Depois desse prazo, apagá-la automaticamente; durante a janela, permitir recuperação. A nova versão precisa ser confirmada como salva antes de substituir a atual. Esta regra de 24 horas substitui a retenção permanente das 3 versões mais recentes.
 
 ## 5. Paredes, visão escura e iluminação
 
@@ -131,17 +131,24 @@ São áreas independentes:
 - Categorias previstas: personagens, NPCs, criaturas, lugares, missões, segredos, resistências, magias e outras.
 - Calculadora rápida acessível em qualquer tela.
 
-## 10. Salas online, contas e transmissão
+## 10. Salas online, nuvem e transmissão
 
-- Mestre cria campanha/sala; jogadores entram por código/convite.
-- Autenticação por Google e e-mail/senha.
-- Sincronização em tempo real de mapa, Tokens, posições, visibilidade, dados, iniciativa, combate e áudio.
-- Jogadores só recebem dados públicos autorizados; dados secretos e fichas de terceiros não são entregues ao cliente.
-- Backend aplica permissões por usuário/campanha; políticas de banco (por exemplo, RLS) são obrigatórias.
-- Transmissão opcional de tela, câmera, microfone e áudio do computador; OBS privado faz parte do cenário de uso citado pelo usuário.
-- Considerar armazenamento local e nuvem. Usuário escolhe pasta local para organizar campanhas, mapas, texturas, Tokens, sons e backups.
-- Fichas sincronizadas entre dispositivos na conta de cada jogador; integração opcional com Google Drive individual.
-- Atualizações do aplicativo podem substituir arquivos antigos do programa após verificação, mas nunca apagar dados pessoais/projetos.
+- O armazenamento persistente será exclusivamente na nuvem. Não manter cópias permanentes de campanhas, mapas, fichas ou configurações no PC/celular dos participantes.
+- Cada campanha terá um espaço/save online independente, contendo seus mapas, fichas de jogadores, fichas de NPCs, Tokens, configurações e demais dados da campanha.
+- Os dados continuarão disponíveis quando Mestre ou jogadores estiverem offline; o acesso depende de internet e do serviço de nuvem estar disponível.
+- Mestre cria campanha/sala; jogadores entram por convite/código da campanha. O código de convite/acesso é distinto do pacote compacto de dados da ficha.
+- Fichas ficam vinculadas à campanha. O Mestre pode consultar e editar as fichas da campanha mesmo quando o respectivo jogador estiver offline; o jogador pode editar a própria ficha quando conectado.
+- Alterações confirmadas no servidor são sincronizadas em tempo real para os participantes autorizados. Não indicar sincronização concluída antes da confirmação do servidor.
+- Configuração de compartilhamento/sincronização do jogador: todas as campanhas; uma campanha específica; uma seleção de campanhas; ou nenhuma campanha. A opção 'nenhuma' mantém o save privado na nuvem, sem vinculá-lo/compartilhá-lo com campanhas. Não significa armazenamento local.
+- O formato de transporte das fichas deve ser compacto: serializar os dados da ficha em estrutura JSON normalizada e comprimir o payload antes do envio pela Web. O payload transporta informações, não é senha, conta ou prova de identidade. Não depender de copiar/colar manualmente para cada alteração.
+- A ficha original enviada pelo usuário deve ser preservada visual e funcionalmente e integrada por adaptador, sem redesenho. O adaptador exporta/importa os dados normalizados e conecta CA, PV, nome e demais campos aos Tokens.
+- Ao salvar uma nova versão de ficha, mapa ou dado persistente, manter a versão anterior por 24 horas a partir da substituição; depois, apagá-la automaticamente. Manter somente a versão atual e snapshots temporários dentro dessa janela.
+- A versão nova precisa ser gravada e confirmada com sucesso antes de tornar a anterior obsoleta. Se o salvamento falhar, a versão anterior permanece como atual.
+- A limpeza de versões expiradas deve ser executada no servidor/nuvem, por rotina agendada, e não depender de o jogador abrir o aplicativo. Limpar também arquivos temporários órfãos após verificar que não são referenciados pela versão atual.
+- Não manter histórico ilimitado, cópias locais permanentes nem backups antigos criados pelo aplicativo. A retenção temporária de 24 horas é a janela de recuperação definida pelo usuário.
+- Segurança no servidor: Mestre pode ler/editar dados da própria campanha; jogador só acessa o que lhe foi autorizado e edita a própria ficha; NPCs e conteúdo secreto são controlados pelo Mestre. Aplicar RLS/políticas equivalentes no banco; esconder controles na interface não é segurança.
+- Preferência técnica inicial: avaliar Supabase (PostgreSQL, Storage, Realtime e autenticação) pelo tamanho pequeno previsto do grupo (cerca de 9 pessoas e 4 sessões mensais). Plano gratuito é uma hipótese inicial, sujeito aos limites e disponibilidade do serviço; não considerar contratação ou projeto criado até configuração efetiva.
+- Transmissão opcional de tela, câmera, microfone e áudio do computador continua separada do mapa e do armazenamento das fichas; pode exigir infraestrutura WebRTC/SFU.
 - Avaliar empacotamento Android/APK após a versão web estar estável.
 
 ## 11. Estado verificado no repositório nesta auditoria
@@ -173,7 +180,7 @@ Divergências que precisam ser corrigidas:
 - Múltiplas hitboxes independentes por objeto e comportamento de portas abertas/fechadas.
 - Custo de deslocamento diagonal dos Tokens.
 - Confirmar o arquivo de ficha de referência correto entre os arquivos legados enviados, antes de fazer integração.
-- Definir backend/serviços e limites de armazenamento quando a arquitetura online for iniciada.
+- Criar/configurar o projeto de nuvem (Supabase é a opção inicial a avaliar), obter URL e chave pública, configurar autenticação, tabelas, RLS, Storage, Realtime e rotina de limpeza de 24 horas. Ainda não há credenciais nem projeto de nuvem conectado.
 
 
 
@@ -203,3 +210,16 @@ Divergências que precisam ser corrigidas:
 - O tamanho inicial é apenas um padrão: depois de colocado, pode ser ampliado/reduzido livremente em largura e altura.
 - Se a escala da grade for alterada, a relação entre quadrados e metros deve continuar clara; não interpretar pixels como metros sem conversão pela escala configurada.
 - Imagens-base de mapas podem naturalmente ter dimensões maiores e não devem ser forçadas a 1 m × 1 m.
+
+
+## 14. Decisões confirmadas sobre armazenamento online (27/12/2026)
+
+- Armazenamento persistente somente na nuvem; o PC/celular é apenas cliente de acesso.
+- Campanhas são saves independentes e guardam seus próprios mapas, fichas, Tokens e configurações.
+- O Mestre pode abrir e editar fichas de jogadores mesmo quando eles estiverem offline; as alterações ficam salvas na campanha online.
+- Preferência individual de escopo: todas as campanhas, uma campanha, campanhas selecionadas ou nenhuma. 'Nenhuma' significa save privado na nuvem, sem compartilhamento com campanhas.
+- Dados da ficha são serializados e comprimidos para transferência pela Web. O código/payload não funciona como conta, senha ou autenticação.
+- Versões substituídas ficam disponíveis por 24 horas e são removidas automaticamente pelo servidor. A versão nova só substitui a atual depois de salva com sucesso.
+- O objetivo inicial é atender aproximadamente 9 participantes e 4 sessões mensais, priorizando dados textuais e comprimidos. Os limites do plano gratuito precisam ser monitorados; não há garantia de que o plano gratuito será suficiente para mapas/imagens/áudio.
+- O Supabase é a opção inicial sugerida para avaliação, ainda sem projeto, credenciais, tabelas ou sincronização conectados.
+- A implementação atual continua local: usa localStorage em partes do protótipo. A migração para nuvem deve ser feita com importação única dos dados existentes e confirmação de salvamento antes de desativar o armazenamento local; não apagar dados locais antes dessa migração ser concluída.
