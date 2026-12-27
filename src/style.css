@@ -237,3 +237,15 @@ body.editor-fullscreen .editor-toolbar #exitEditorFullscreen,body.map-fullscreen
 .wall-hitbox-preview{background-size:48px 48px}
 .wall-hitbox-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;display:none}
 .wall-hitbox-preview i{z-index:2}
+
+
+/* Biblioteca inicial de materiais: miniaturas visuais e navegação por categoria */
+.object-category-button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.object-category-button small{display:inline-grid;place-items:center;min-width:22px;height:18px;padding:0 5px;border-radius:10px;background:#30271b;color:#d7bd89;font-size:9px}
+.object-library-list{max-height:calc(100vh - 270px);overflow:auto;align-content:start;padding-right:3px}
+.object-library-card{transition:border-color .15s,background .15s}
+.object-library-card:hover{border-color:#a88955;background:#302519}
+.object-library-card .object-library-thumb{min-height:68px;background-repeat:repeat}
+.object-library-card>span:last-child{min-height:26px;line-height:1.3;text-align:center}
+.created-object-list{max-height:620px;overflow:auto}
+@media(max-width:850px){.object-library-list{max-height:34vh;grid-template-columns:repeat(3,minmax(0,1fr))}}
