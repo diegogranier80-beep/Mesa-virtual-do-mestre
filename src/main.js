@@ -198,10 +198,16 @@ document.querySelectorAll('[data-token-tab]').forEach(b=>b.onclick=()=>{activeTo
 function renderTokenLists(){
  document.querySelectorAll('[data-token-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.tokenTab===activeTokenTab));
  const list=state.tokens.filter(t=>(t.type||'player')===(activeTokenTab==='npcs'?'npc':'player'));
- $('#playerTokenList').innerHTML=list.length?list.map(t=>'<div class="token-list-row"><button class="player-token '+(selectedToken===t.id?'selected':'')+'" data-token-select="'+t.id+'"><span class="token-avatar">'+escapeHtml((t.name||'?').slice(0,1).toUpperCase())+'</span><span>'+escapeHtml(t.name||'Sem nome')+'</span></button><button class="btn token-map-toggle" data-token-stealth="'+t.id+'">'+(t.stealth?'Revelar':'Tornar furtivo')+'</button><button class="btn token-map-toggle" data-token-map="'+t.id+'">'+(t.onMap?'Retirar':'Colocar')+'</button></div>').join(''):'<p class="empty-line">Nenhum registro nesta categoria.</p>';
- $('#playerTokenList').querySelectorAll('[data-token-select]').forEach(b=>b.onclick=()=>{selectedToken=b.dataset.tokenSelect;renderTokenLists();renderCharacterSidebar();renderMapTokens();});
- $('#playerTokenList').querySelectorAll('[data-token-map]').forEach(b=>b.onclick=()=>{const t=state.tokens.find(x=>x.id===b.dataset.tokenMap);if(t){t.onMap=!t.onMap;store.set('mapTokens',state.tokens);renderTokenLists();renderMapTokens();}});
- $('#playerTokenList').querySelectorAll('[data-token-stealth]').forEach(b=>b.onclick=()=>{const t=state.tokens.find(x=>x.id===b.dataset.tokenStealth);if(t){t.stealth=!t.stealth;store.set('mapTokens',state.tokens);renderTokenLists();renderMapTokens();}});
+ $('#playerTokenList').innerHTML=list.length?list.map(t=>'<div class="token-list-row"><button type="button" class="player-token '+(selectedToken===t.id?'selected':'')+'" data-token-select="'+t.id+'"><span class="token-avatar">'+escapeHtml((t.name||'?').slice(0,1).toUpperCase())+'</span><span>'+escapeHtml(t.name||'Sem nome')+'</span></button></div>').join(''):'<p class="empty-line">Nenhum registro nesta categoria.</p>';
+ $('#playerTokenList').querySelectorAll('[data-token-select]').forEach(b=>{
+  const token=state.tokens.find(t=>t.id===b.dataset.tokenSelect);
+  b.onclick=()=>{selectedToken=b.dataset.tokenSelect;renderTokenLists();renderCharacterSidebar();renderMapTokens();};
+  b.oncontextmenu=e=>{e.preventDefault();if(token)showTokenContextMenu(token,e.clientX,e.clientY);};
+  let holdTimer=null,moved=false;
+  b.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;moved=false;holdTimer=setTimeout(()=>{holdTimer=null;if(!moved&&token)showTokenContextMenu(token,e.clientX,e.clientY);},550);});
+  b.addEventListener('pointermove',()=>{moved=true;if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}});
+  ['pointerup','pointercancel','pointerleave'].forEach(type=>b.addEventListener(type,()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}}));
+ });
 }
 function tokenCanSeePoint(x,y){
  const cell=Math.max(8,Number($('#gridSize').value)||70);
@@ -251,15 +257,13 @@ function renderCharacterSidebar(){
 function signed(n){return n>=0?'+'+n:String(n);}
 function saveTokenSheet(token){store.set('mapTokens',state.tokens);renderCharacterSidebar();}
 function rollTokenCheck(token,label,modifier,proficient){const advantage=!!token.sheet?.advantage,rolls=advantage?[Math.ceil(Math.random()*20),Math.ceil(Math.random()*20)]:[Math.ceil(Math.random()*20)],natural=advantage?Math.max(...rolls):rolls[0],total=natural+modifier,expr='1d20'+(modifier>=0?'+':'')+modifier;state.history.push({expr,total,results:rolls,time:Date.now(),character:token.name,check:label});state.history=state.history.slice(-60);store.set('history',state.history);renderHistory();showTableDiceResult(label,rolls,total,modifier,token.name,advantage?'Vantagem':proficient?'Proficiência':'');}
-function showTableDiceResult(label,rolls,total,modifier,name,tag){const tray=$('#tableDiceTray'),model=$('#tableDiceModel');tray.classList.add('has-result');model.textContent=rolls.length>1?rolls.join(' / '):String(rolls[0]);model.classList.remove('dice-tumble');void model.offsetWidth;model.classList.add('dice-tumble');$('#tableDiceTitle').textContent=name+' · '+label;$('#tableDiceDetail').textContent='d20 '+(rolls.length>1?'(vantagem) ':'')+signed(modifier)+' = '+total+(tag?' · '+tag:'');}
+function showTableDiceResult(label,rolls,total,modifier,name,tag){const tray=$('#tableDiceTray'),model=$('#tableDiceModel');tray.classList.add('has-result');model.textContent=rolls.length>1?rolls.join(' / '):String(rolls[0]);model.classList.remove('dice-tumble');$('#tableDiceTitle').textContent=name+' · '+label;$('#tableDiceDetail').textContent='d20 '+(rolls.length>1?'(vantagem) ':'')+signed(modifier)+' = '+total+(tag?' · '+tag:'');}
 $('#tableDiceClose').onclick=()=>$('#tableDiceTray').classList.remove('has-result');
 function showTokenSheet(token){selectedToken=token.id;renderTokenLists();renderCharacterSidebar();const dialog=document.createElement('dialog');dialog.className='token-sheet-dialog';dialog.innerHTML='<div class="token-sheet-head"><div><small>FICHA ASSOCIADA</small><h2>'+escapeHtml(token.name||'Token')+'</h2></div><button type="button" class="token-sheet-close">×</button></div><div class="token-sheet-stats"><div><small>CA</small><b>'+Number(token.ac||10)+'</b></div><div><small>PV</small><b>'+Number(token.hp||0)+' / '+Number(token.maxHP||1)+'</b></div></div><p class="tiny muted">A ficha associada está no painel lateral. Use atributos e perícias para rolar.</p>';dialog.querySelector('.token-sheet-close').onclick=()=>dialog.close();document.body.appendChild(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();}
 function showTokenContextMenu(token,clientX,clientY){
- const world=$('#mapWorld');if(!world)return;
- world.querySelectorAll('.token-context-menu').forEach(n=>n.remove());
- const rect=world.getBoundingClientRect(),scale=Math.max(.01,zoom/100);
+ document.querySelectorAll('.token-context-menu').forEach(n=>n.remove());
  const menu=document.createElement('div');menu.className='token-context-menu';
- Object.assign(menu.style,{left:Math.max(4,(clientX-rect.left)/scale)+'px',top:Math.max(4,(clientY-rect.top)/scale)+'px'});
+ Object.assign(menu.style,{position:'fixed',left:Math.max(8,Math.min(innerWidth-190,clientX))+'px',top:Math.max(8,Math.min(innerHeight-220,clientY))+'px',zIndex:'10000'});
  const add=(label,fn)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=e=>{e.stopPropagation();menu.remove();fn();};menu.appendChild(button);};
  add('Ficha',()=>showTokenSheet(token));
  add('Visão',()=>{
@@ -271,7 +275,7 @@ function showTokenContextMenu(token,clientX,clientY){
   else{const parsed=Number(value);if(!Number.isFinite(parsed)||parsed<0){window.alert('Informe “Não” ou um número de blocos igual ou maior que zero.');return;}token.darkVision=Math.floor(parsed);}
   store.set('mapTokens',state.tokens);renderVision();renderMapTokens();renderTokenLists();
  });
- world.appendChild(menu);
+ document.body.appendChild(menu);
  const close=e=>{if(!menu.contains(e.target)){menu.remove();document.removeEventListener('pointerdown',close,true);}};
  document.addEventListener('pointerdown',close,true);
 }
@@ -791,7 +795,10 @@ function renderVision(){
   ctx.clearRect(0,0,w,h);
   const playerView=visionMode.value==='players'||mapMode==='player';
   if(playerView){
-    ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect(0,0,w,h);
+    // O mapa da mesa ainda é uma imagem achatada. Escurecer o canvas inteiro
+    // escondia também o chão e as paredes; mantenha o cenário visível até a
+    // renderização por camadas permitir ocultar somente objetos fora da visão.
+    return;
     const cell=Math.max(8,Number($('#gridSize').value)||70);
     const radius=Math.max(1,Math.min(100,Number($('#lightRadius').value)||6))*cell;
     ctx.globalCompositeOperation='destination-out';
