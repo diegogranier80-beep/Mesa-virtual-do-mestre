@@ -531,33 +531,61 @@ function initMapCreation(){
  editorStage.addEventListener('pointerup',stopEditorPan);editorStage.addEventListener('pointercancel',stopEditorPan);editorStage.addEventListener('lostpointercapture',stopEditorPan);
  $('#createMapStage').addEventListener('dragover',e=>e.preventDefault());
  $('#createMapStage').addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/object-id');if(!state.mapObjects.some(o=>o.id===id))return;const r=$('#createMapWorld').getBoundingClientRect(),g=Math.max(1,Number($('#createGridSize').value)||70),snap=$('#objectSnap').value;let x=(e.clientX-r.left)/editorZoom,y=(e.clientY-r.top)/editorZoom;const obj=state.mapObjects.find(o=>o.id===id),wall=obj?.category==='Paredes';let w=Math.max(1,Number(obj?.width)||1)*g,h=Math.max(1,Number(obj?.height)||1)*g;if(wall){if(w>=h)h=g;else w=g;}const snapped=snapObjectPosition(x,y,w,h,g,snap,state.placedMapObjects);x=snapped.x;y=snapped.y;const p={id:'placed-'+Date.now(),objectId:id,x,y,w,h,tileW:g,tileH:g,moveStep:obj?.moveStep||1,imageMode:obj?.imageMode||'repeat',rotation:0,selected:true,editMode:'move'};state.placedMapObjects.forEach(q=>q.selected=false);state.placedMapObjects.push(p);store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
- $('#sendMapToSession').onclick=()=>{
-  if(state.editorMapImage){state.mapUrl=state.editorMapImage;}
-  else{
-   const placed=state.placedMapObjects.map(p=>({p,o:state.mapObjects.find(o=>o.id===p.objectId)})).filter(x=>x.o);
-   if(!placed.length){$('#createMapStatus').textContent='Adicione elementos ao cenário antes de abrir na transmissão.';return;}
-   const minX=Math.min(0,...placed.map(x=>Number(x.p.x)||0)),minY=Math.min(0,...placed.map(x=>Number(x.p.y)||0));
-   const maxX=Math.max(1200,...placed.map(x=>(Number(x.p.x)||0)+(Number(x.p.w)||70))),maxY=Math.max(900,...placed.map(x=>(Number(x.p.y)||0)+(Number(x.p.h)||70)));
-   const width=Math.ceil(maxX-minX),height=Math.ceil(maxY-minY),defs=[],items=[];
-   placed.forEach(({p,o},i)=>{
-    const x=(Number(p.x)||0)-minX,y=(Number(p.y)||0)-minY,w=Math.max(12,Number(p.w)||70),h=Math.max(12,Number(p.h)||70),rotation=Number(p.rotation)||0;
-    let paint='#d7d0c4';
-    if(o.image){
-     if((p.imageMode||o.imageMode)==='repeat'){
-      const id='pat'+i,tw=Math.max(1,Number(p.tileW)||70),th=Math.max(1,Number(p.tileH)||70);
-      defs.push('<pattern id="'+id+'" patternUnits="userSpaceOnUse" width="'+tw+'" height="'+th+'"><image href="'+o.image+'" width="'+tw+'" height="'+th+'" preserveAspectRatio="none"/></pattern>');
-      paint='url(#'+id+')';
-     }else{
-      items.push('<image href="'+o.image+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="none" transform="rotate('+rotation+' '+(x+w/2)+' '+(y+h/2)+')"/>');return;
-     }
-    }
-    items.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+paint+'" stroke="none" transform="rotate('+rotation+' '+(x+w/2)+' '+(y+h/2)+')"/>');
-   });
-   const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><defs>'+defs.join('')+'</defs>'+items.join('')+'</svg>';
-   state.mapUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ async function buildMapImageSvg(){
+  const placed=state.placedMapObjects.map(p=>({p,o:state.mapObjects.find(o=>o.id===p.objectId)})).filter(x=>x.o);
+  let baseWidth=0,baseHeight=0;
+  if(state.editorMapImage){
+   const base=new Image();base.src=state.editorMapImage;
+   await new Promise((resolve,reject)=>{if(base.complete&&base.naturalWidth)return resolve();base.onload=resolve;base.onerror=reject;});
+   baseWidth=base.naturalWidth;baseHeight=base.naturalHeight;
   }
-  $('#mapWorld').innerHTML='<img class="map-image" src="'+state.mapUrl+'" alt="Mapa"><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas><div class="token-layer" id="tokenLayer"></div>';
-  const img=$('#mapWorld .map-image');img.addEventListener('load',()=>{setupVisionCanvas();applyMapTransform();});navigate('mapa');
+  if(!state.editorMapImage&&!placed.length)throw new Error('Adicione uma imagem-base ou elementos ao cenário antes de abrir na transmissão.');
+  const minX=Math.min(0,...placed.map(({p})=>Number(p.x)||0));
+  const minY=Math.min(0,...placed.map(({p})=>Number(p.y)||0));
+  const maxX=Math.max(baseWidth,...placed.map(({p})=>(Number(p.x)||0)+(Number(p.w)||70)),1);
+  const maxY=Math.max(baseHeight,...placed.map(({p})=>(Number(p.y)||0)+(Number(p.h)||70)),1);
+  const width=Math.max(1,Math.ceil(maxX-minX)),height=Math.max(1,Math.ceil(maxY-minY));
+  const defs=[],items=[];
+  const esc=value=>String(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  if(state.editorMapImage)items.push('<image href="'+esc(state.editorMapImage)+'" x="'+(-minX)+'" y="'+(-minY)+'" width="'+baseWidth+'" height="'+baseHeight+'" preserveAspectRatio="none"/>');
+  placed.forEach(({p,o},i)=>{
+   const x=(Number(p.x)||0)-minX,y=(Number(p.y)||0)-minY,w=Math.max(12,Number(p.w)||70),h=Math.max(12,Number(p.h)||70),rotation=Number(p.rotation)||0;
+   let paint='#d7d0c4';
+   if(o.image){
+    if((p.imageMode||o.imageMode)==='repeat'){
+     const id='map-pattern-'+i,tw=Math.max(1,Number(p.tileW)||70),th=Math.max(1,Number(p.tileH)||70);
+     defs.push('<pattern id="'+id+'" patternUnits="userSpaceOnUse" width="'+tw+'" height="'+th+'"><image href="'+esc(o.image)+'" width="'+tw+'" height="'+th+'" preserveAspectRatio="none"/></pattern>');
+     paint='url(#'+id+')';
+    }else{
+     items.push('<image href="'+esc(o.image)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="none" transform="rotate('+rotation+' '+(x+w/2)+' '+(y+h/2)+')"/>');return;
+    }
+   }
+   items.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+paint+'" stroke="none" transform="rotate('+rotation+' '+(x+w/2)+' '+(y+h/2)+')"/>');
+  });
+  return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><rect width="100%" height="100%" fill="#fff"/><defs>'+defs.join('')+'</defs>'+items.join('')+'</svg>';
+ }
+ $('#sendMapToSession').onclick=async()=>{
+  const status=$('#createMapStatus');
+  try{
+   status.textContent='Renderizando cenário em imagem…';
+   const svg=await buildMapImageSvg();
+   const choice=window.prompt('Como deseja usar a imagem do mapa?\\n1 — Abrir na transmissão sem salvar\\n2 — Salvar imagem no computador\\n3 — Nuvem (ainda não conectada)\\n\\nDigite 1, 2 ou 3:','1');
+   if(choice===null){status.textContent='Operação cancelada.';return;}
+   if(choice==='3'){status.textContent='Salvamento na nuvem ainda não está conectado. Escolha 1 ou 2.';window.alert('A nuvem ainda precisa de um serviço/conta conectado ao aplicativo. Nenhum arquivo foi enviado.');return;}
+   if(choice!=='1'&&choice!=='2'){status.textContent='Escolha inválida.';return;}
+   if(state.mapUrl&&state.mapUrl.startsWith('blob:'))URL.revokeObjectURL(state.mapUrl);
+   const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
+   if(choice==='2'){
+    const downloadUrl=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=downloadUrl;link.download='mapa-mesa-virtual.svg';document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(downloadUrl),1500);
+   }
+   state.mapUrl=URL.createObjectURL(blob);
+   $('#mapWorld').innerHTML='<img class="map-image" src="'+state.mapUrl+'" alt="Mapa renderizado"><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas><div class="token-layer" id="tokenLayer"></div>';
+   const img=$('#mapWorld .map-image');img.addEventListener('load',()=>{setupVisionCanvas();applyMapTransform();});
+   status.textContent=choice==='2'?'Imagem criada, salva no computador e aberta na transmissão.':'Imagem criada e aberta na transmissão; não foi salva.';
+   navigate('mapa');
+  }catch(err){status.textContent=err?.message||'Não foi possível renderizar o mapa.';}
  };
  if(state.editorMapImage)loadEditorBackground();else{renderEditorGrid();renderPlacedObjects();}
  // Transformações são feitas somente pelas alças visuais; não há atalhos de teclado.
