@@ -233,71 +233,121 @@ function renderPlacedObjects(){
  world.querySelectorAll('.placed-object,.object-context-menu').forEach(n=>n.remove());
  const grid=Math.max(1,Number($('#createGridSize').value)||70);
  const snapMode=$('#objectSnap')?.value||'grid';
- const isWall=p=>state.mapObjects.find(o=>o.id===p.objectId)?.category==='Paredes';
+ const getObject=p=>state.mapObjects.find(x=>x.id===p.objectId);
  const snapPosition=(p,x,y)=>{
   if(snapMode==='off')return{x,y};
-  const candidates=state.placedMapObjects.filter(q=>q!==p);
-  const threshold=Math.max(8,grid*.18);
-  const snapAxis=(value,edges)=>{
-   let best=value,dist=threshold;
-   for(const edge of edges){const d=Math.abs(value-edge);if(d<dist){best=edge;dist=d;}}
-   return best;
-  };
-  let xx=x,yy=y;
-  if(snapMode==='grid'){xx=Math.round(xx/grid)*grid;yy=Math.round(yy/grid)*grid;}
-  const edgesX=[],edgesY=[];
-  candidates.forEach(q=>{edgesX.push(q.x,q.x+q.w);edgesY.push(q.y,q.y+q.h);});
-  xx=snapAxis(xx,edgesX);yy=snapAxis(yy,edgesY);
-  if(snapMode==='grid'){
-   const right=snapAxis(xx+p.w,edgesX);if(Math.abs(right-(xx+p.w))<threshold)xx=right-p.w;
-   const bottom=snapAxis(yy+p.h,edgesY);if(Math.abs(bottom-(yy+p.h))<threshold)yy=bottom-p.h;
-  }
+  const others=state.placedMapObjects.filter(q=>q!==p),threshold=Math.max(10,grid*.2);
+  let xx=snapMode==='grid'?Math.round(x/grid)*grid:x;
+  let yy=snapMode==='grid'?Math.round(y/grid)*grid:y;
+  const xs=[],ys=[];
+  others.forEach(q=>{xs.push(q.x,q.x+q.w);ys.push(q.y,q.y+q.h);});
+  const nearest=(v,arr)=>{let out=v,d=threshold;arr.forEach(a=>{const n=Math.abs(a-v);if(n<d){out=a;d=n;}});return out;};
+  xx=nearest(xx,xs);yy=nearest(yy,ys);
+  if(snapMode==='grid'){xx=nearest(xx-p.w,xs)+p.w;yy=nearest(yy-p.h,ys)+p.h;}
   return{x:xx,y:yy};
  };
- let menu=world.querySelector('.object-context-menu');
- if(!menu){menu=document.createElement('div');menu.className='object-context-menu';menu.hidden=true;menu.innerHTML='<button type="button" data-action="resize">Redimensionar</button><button type="button" data-action="rotate">Rotacionar</button>';world.appendChild(menu);}
+ const menu=document.createElement('div');menu.className='object-context-menu';menu.hidden=true;
+ menu.innerHTML='<button type="button" data-action="resize">↔ Redimensionar</button><button type="button" data-action="rotate">⟳ Rotacionar</button><button type="button" data-action="move">↖ Mover</button>';
+ world.appendChild(menu);
  let menuTarget=null;
  menu.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
   if(!menuTarget)return;
-  const p=menuTarget;p.selected=true;p.editMode=btn.dataset.action;
+  state.placedMapObjects.forEach(q=>q.selected=false);
+  menuTarget.selected=true;menuTarget.editMode=btn.dataset.action;
   menu.hidden=true;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();
  });
+ const hideMenu=()=>{menu.hidden=true;};
  state.placedMapObjects.forEach(p=>{
-  const o=state.mapObjects.find(x=>x.id===p.objectId);if(!o)return;
-  p.w=p.w||grid;p.h=p.h||grid;p.rotation=Number(p.rotation)||0;p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;
-  const wall=o.category==='Paredes';
-  if(wall){if(p.w>=p.h)p.h=grid;else p.w=grid;}
-  const el=document.createElement('div');el.className='placed-object'+(p.selected?' selected':'');el.dataset.editMode=p.editMode||'move';el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';el.style.transform='rotate('+p.rotation+'deg)';el.title=o.name;
+  const o=getObject(p);if(!o)return;
+  p.w=Math.max(12,Number(p.w)||grid);p.h=Math.max(12,Number(p.h)||grid);p.rotation=Number(p.rotation)||0;
+  p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;p.editMode=p.editMode||'move';
+  const wall=o.category==='Paredes',horizontal=p.w>=p.h;
+  if(wall){if(horizontal)p.h=grid;else p.w=grid;}
+  const el=document.createElement('div');el.className='placed-object'+(p.selected?' selected':'');
+  el.dataset.editMode=p.editMode;el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';el.style.transform='rotate('+p.rotation+'deg)';el.title=o.name;
   if(o.image){
    if(p.imageMode==='repeat'){el.style.backgroundImage='url("'+o.image+'")';el.style.backgroundRepeat='repeat';el.style.backgroundSize=(p.tileW||grid)+'px '+(p.tileH||grid)+'px';}
-   else {const img=document.createElement('img');img.src=o.image;img.alt=o.name;img.draggable=false;img.style.width='100%';img.style.height='100%';img.style.objectFit='fill';el.appendChild(img);}
+   else {
+    const img=document.createElement('img');img.src=o.image;img.alt=o.name;img.draggable=false;
+    const hb=o.hitbox&&wall?o.hitbox:null;
+    if(hb&&Number(hb.w)>0&&Number(hb.h)>0){
+     img.style.width=(10000/Number(hb.w))+'%';img.style.height=(10000/Number(hb.h))+'%';
+     img.style.maxWidth='none';img.style.position='absolute';
+     img.style.left=(-Number(hb.x||0)/Number(hb.w)*100)+'%';
+     img.style.top=(-Number(hb.y||0)/Number(hb.h)*100)+'%';
+    }else{img.style.width='100%';img.style.height='100%';}
+    img.style.objectFit='fill';img.style.pointerEvents='none';el.appendChild(img);
+   }
   } else el.classList.add('texture-'+(o.kind||'stone'));
-  const mode=document.createElement('select');mode.className='placed-image-mode';mode.title='Modo de imagem';mode.innerHTML='<option value="repeat">Repetir</option><option value="stretch">Esticar</option>';mode.value=p.imageMode;mode.addEventListener('pointerdown',e=>e.stopPropagation());mode.addEventListener('change',e=>{p.imageMode=e.target.value;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});el.appendChild(mode);
-  const handles=wall?(p.w>=p.h?['e','w']:['n','s']):['n','s','e','w','ne','nw','se','sw'];
-  handles.forEach(dir=>{const h=document.createElement('i');h.className='resize-handle handle-'+dir;h.dataset.handle=dir;h.addEventListener('pointerdown',e=>{
+  const mode=document.createElement('select');mode.className='placed-image-mode';mode.title='Modo de imagem';
+  mode.innerHTML='<option value="repeat">Repetir</option><option value="stretch">Esticar</option>';mode.value=p.imageMode;
+  mode.addEventListener('pointerdown',e=>e.stopPropagation());
+  mode.addEventListener('change',e=>{p.imageMode=e.target.value;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});el.appendChild(mode);
+  const handle=(cls,title)=>{const h=document.createElement('i');h.className=cls;h.title=title;return h;};
+  const dirs=wall?(horizontal?['e','w']:['n','s']):['n','s','e','w','ne','nw','se','sw'];
+  dirs.forEach(dir=>{
+   const h=handle('resize-handle handle-'+dir,'Arraste para redimensionar');
+   h.addEventListener('pointerdown',e=>{
     if(p.editMode!=='resize')return;
-    e.preventDefault();e.stopPropagation();const sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,ow=p.w,oh=p.h;h.setPointerCapture(e.pointerId);
-    const move=ev=>{const dx=(ev.clientX-sx),dy=(ev.clientY-sy);let x=ox,y=oy,w=ow,hh=oh;
-      if(dir.includes('e'))w=Math.max(12,ow+dx);if(dir.includes('s'))hh=Math.max(12,oh+dy);
-      if(dir.includes('w')){w=Math.max(12,ow-dx);x=ox+(ow-w);}if(dir.includes('n')){hh=Math.max(12,oh-dy);y=oy+(oh-hh);}
-      if(wall){if(ow>=oh){hh=grid;y=oy;}else{w=grid;x=ox;}}
-      p.x=x;p.y=y;p.w=w;p.h=hh;el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';el.style.height=hh+'px';
+    e.preventDefault();e.stopPropagation();
+    const sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,ow=p.w,oh=p.h,rad=p.rotation*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
+    h.setPointerCapture(e.pointerId);
+    const move=ev=>{
+     const screenX=(ev.clientX-sx)/(editorZoom||1),screenY=(ev.clientY-sy)/(editorZoom||1);
+     const dx=screenX*cos+screenY*sin,dy=-screenX*sin+screenY*cos;
+     let x=ox,y=oy,w=ow,hh=oh;
+     if(dir.includes('e'))w=Math.max(12,ow+dx);
+     if(dir.includes('s'))hh=Math.max(12,oh+dy);
+     if(dir.includes('w')){w=Math.max(12,ow-dx);x=ox+(ow-w);}
+     if(dir.includes('n')){hh=Math.max(12,oh-dy);y=oy+(oh-hh);}
+     if(wall){if(horizontal){hh=grid;y=oy;}else{w=grid;x=ox;}}
+     p.x=x;p.y=y;p.w=w;p.h=hh;
+     el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';el.style.height=hh+'px';
     };
-    const done=()=>{h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',done);store.set('placedMapObjects',state.placedMapObjects);};
+    const done=()=>{h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',done);h.removeEventListener('pointercancel',done);store.set('placedMapObjects',state.placedMapObjects);};
     h.addEventListener('pointermove',move);h.addEventListener('pointerup',done);h.addEventListener('pointercancel',done);
-  });el.appendChild(h);});
-  if(p.editMode==='rotate'){
-   const rh=document.createElement('i');rh.className='rotate-handle';rh.title='Arraste para girar';rh.addEventListener('pointerdown',e=>{
-    e.preventDefault();e.stopPropagation();const rect=el.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2,startAngle=Math.atan2(e.clientY-cy,e.clientX-cx),initial=p.rotation;
-    rh.setPointerCapture(e.pointerId);const move=ev=>{const angle=Math.atan2(ev.clientY-cy,ev.clientX-cx);p.rotation=initial+(angle-startAngle)*180/Math.PI;el.style.transform='rotate('+p.rotation+'deg)';};
-    const done=()=>{rh.removeEventListener('pointermove',move);store.set('placedMapObjects',state.placedMapObjects);};rh.addEventListener('pointermove',move);rh.addEventListener('pointerup',done);rh.addEventListener('pointercancel',done);
-   });el.appendChild(rh);
-  }
-  el.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();menuTarget=p;world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));p.selected=true;const wr=world.getBoundingClientRect();menu.style.left=(e.clientX-wr.left+world.scrollLeft)+'px';menu.style.top=(e.clientY-wr.top+world.scrollTop)+'px';menu.hidden=false;});
-  el.addEventListener('pointerdown',e=>{if(e.target.closest('.resize-handle,.rotate-handle,.placed-image-mode'))return;if(e.button!==0)return;e.stopPropagation();menu.hidden=true;p.selected=true;world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));const origin={x:p.x,y:p.y},begin={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);const move=ev=>{let x=origin.x+(ev.clientX-begin.x)/editorZoom,y=origin.y+(ev.clientY-begin.y)/editorZoom;const pos=snapPosition(p,x,y);p.x=pos.x;p.y=pos.y;el.style.left=p.x+'px';el.style.top=p.y+'px';};const done=()=>{el.removeEventListener('pointermove',move);store.set('placedMapObjects',state.placedMapObjects);};el.addEventListener('pointermove',move);el.addEventListener('pointerup',done,{once:true});el.addEventListener('pointercancel',done,{once:true});});
+   });el.appendChild(h);
+  });
+  const rot=handle('rotate-handle','Arraste para girar');rot.textContent='↻';
+  rot.addEventListener('pointerdown',e=>{
+   if(p.editMode!=='rotate')return;
+   e.preventDefault();e.stopPropagation();
+   const rect=el.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+   const start=Math.atan2(e.clientY-cy,e.clientX-cx),initial=p.rotation;
+   rot.setPointerCapture(e.pointerId);
+   const move=ev=>{
+    const now=Math.atan2(ev.clientY-cy,ev.clientX-cx);
+    let angle=initial+(now-start)*180/Math.PI;
+    if(e.shiftKey)angle=Math.round(angle/15)*15;
+    p.rotation=angle;el.style.transform='rotate('+angle+'deg)';
+   };
+   const done=()=>{rot.removeEventListener('pointermove',move);rot.removeEventListener('pointerup',done);rot.removeEventListener('pointercancel',done);store.set('placedMapObjects',state.placedMapObjects);};
+   rot.addEventListener('pointermove',move);rot.addEventListener('pointerup',done);rot.addEventListener('pointercancel',done);
+  });el.appendChild(rot);
+  el.addEventListener('contextmenu',e=>{
+   e.preventDefault();e.stopPropagation();state.placedMapObjects.forEach(q=>q.selected=false);p.selected=true;menuTarget=p;
+   world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));
+   const wr=world.getBoundingClientRect(),scale=editorZoom||1;
+   menu.style.left=((e.clientX-wr.left+world.scrollLeft)/scale)+'px';
+   menu.style.top=((e.clientY-wr.top+world.scrollTop)/scale)+'px';menu.hidden=false;
+  });
+  el.addEventListener('pointerdown',e=>{
+   if(e.target.closest('.resize-handle,.rotate-handle,.placed-image-mode'))return;
+   if(e.button!==0)return;e.stopPropagation();hideMenu();
+   state.placedMapObjects.forEach(q=>q.selected=false);p.selected=true;
+   world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));
+   if(p.editMode!=='move')return;
+   const origin={x:p.x,y:p.y},begin={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);
+   const move=ev=>{
+    const x=origin.x+(ev.clientX-begin.x)/(editorZoom||1),y=origin.y+(ev.clientY-begin.y)/(editorZoom||1);
+    const pos=snapPosition(p,x,y);p.x=pos.x;p.y=pos.y;el.style.left=p.x+'px';el.style.top=p.y+'px';
+   };
+   const done=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',done);el.removeEventListener('pointercancel',done);store.set('placedMapObjects',state.placedMapObjects);};
+   el.addEventListener('pointermove',move);el.addEventListener('pointerup',done);el.addEventListener('pointercancel',done);
+  });
   world.appendChild(el);
  });
- document.addEventListener('pointerdown',e=>{if(!e.target.closest('.object-context-menu,.placed-object'))menu.hidden=true;},{once:true});
+ world.addEventListener('pointerdown',e=>{if(!e.target.closest('.object-context-menu,.placed-object'))hideMenu();},{once:true});
 }
 function renderEditorGrid(){const w=$('#createMapWorld'),g=Math.max(0,Number($('#createGridSize').value)||0);w.style.setProperty('--editor-grid-size',Math.max(1,g)+'px');w.classList.toggle('grid-on',g>0);}
 function loadEditorBackground(){const w=$('#createMapWorld');w.innerHTML='';if(state.editorMapImage){const img=document.createElement('img');img.className='editor-background';img.src=state.editorMapImage;img.alt='Imagem-base';w.appendChild(img);}renderEditorGrid();renderPlacedObjects();}
