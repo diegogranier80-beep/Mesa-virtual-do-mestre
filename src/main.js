@@ -84,7 +84,7 @@ $('#app').innerHTML = `
         <aside class="map-editor-menu"><div class="editor-menu-title">ESPAÇO DE TRABALHO</div><button class="editor-menu-item active" data-create-panel="mapa-editor">▧ <span>Editor do mapa</span></button><button class="editor-menu-item" data-create-panel="objetos-editor">▦ <span>Criador de objetos</span></button><div class="editor-menu-divider"></div><div class="editor-menu-title">CATEGORIAS</div><div id="objectCategoryMenu" class="object-category-menu"></div><p class="editor-menu-note">Biblioteca inicial com materiais prontos. Use o Criador de objetos para adicionar suas próprias imagens.</p></aside>
         <section class="map-editor-main">
           <div class="map-editor-panel active" id="mapa-editor"><div class="editor-toolbar"><button class="btn" id="exitEditorFullscreen" type="button">↙ Sair da tela cheia</button><button class="btn" id="toggleObjectLibrary" type="button">☷ Biblioteca</button><button class="btn" id="editorZoomOut" type="button" title="Diminuir zoom">−</button><button class="btn" id="editorZoomReset" type="button" title="Redefinir zoom">100%</button><button class="btn" id="editorZoomIn" type="button" title="Aumentar zoom">＋</button><span class="editor-status">Arraste com botão direito ou roda pressionada para mover · roda para zoom</span><label class="btn btn-gold file-label">＋ Imagem-base<input id="createMapUpload" type="file" accept="image/*" hidden></label><button class="btn" id="createMapClear">Limpar área</button><label class="grid-control">Grade <input id="createGridSize" type="number" min="0" max="1000" value="70"></label><label class="grid-control">Encaixe <select id="objectSnap"><option value="grid">Encaixe ativado</option><option value="free">Modo Livre</option><option value="off">Encaixe desativado</option></select></label><button class="btn" id="createMapSave">Salvar projeto</button><button class="btn btn-gold" id="sendMapToSession">Abrir na transmissão</button><span id="createMapStatus" class="editor-status">Salvo neste dispositivo</span></div>
-            <div class="editor-shortcut-guide"><span><kbd>G</kbd> mover</span><span><kbd>R</kbd> rotacionar</span><span><kbd>S</kbd> redimensionar</span><span><kbd>Shift</kbd> + rotação: 15°</span><span><kbd>Enter</kbd> confirmar</span><span><kbd>Esc</kbd> cancelar</span><span><kbd>Shift+D</kbd> duplicar</span><span><kbd>Del</kbd> apagar</span><span><kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> desfazer/refazer</span><span><kbd>Setas</kbd> mover</span></div><div class="editor-canvas-layout"><aside class="editor-object-library"><div class="asset-head"><div><small>BIBLIOTECA</small><b id="objectLibraryTitle">Chão</b></div></div><div id="objectLibraryList" class="object-library-list"></div><p class="asset-hint">Arraste um item para a área de trabalho. Ele começa em 1 quadrado.</p></aside><div class="create-map-stage" id="createMapStage"><div class="create-map-world grid-on" id="createMapWorld"><div class="map-empty"><span>▧</span><b>Área de criação vazia</b><small>Carregue uma imagem-base ou arraste itens da biblioteca.</small></div></div></div></div>
+            <div class="editor-canvas-layout"><aside class="editor-object-library"><div class="asset-head"><div><small>BIBLIOTECA</small><b id="objectLibraryTitle">Chão</b></div></div><div id="objectLibraryList" class="object-library-list"></div><p class="asset-hint">Arraste um item para a área de trabalho. Ele começa em 1 quadrado.</p></aside><div class="create-map-stage" id="createMapStage"><div class="create-map-world grid-on" id="createMapWorld"><div class="map-empty"><span>▧</span><b>Área de criação vazia</b><small>Carregue uma imagem-base ou arraste itens da biblioteca.</small></div></div></div></div>
           </div>
           <div class="map-editor-panel" id="objetos-editor"><div class="editor-toolbar"><div><div class="eyebrow">BIBLIOTECA DE ELEMENTOS</div><h2>Criador de objetos</h2></div></div><div class="object-creator-layout">
             <form id="objectCreatorForm" class="panel object-creator-form"><label>Nome<input id="objectName" maxlength="60" placeholder="Ex.: Parede de pedra" required></label><label>Categoria<select id="objectCategory"><option>Chão</option><option>Paredes</option><option>Portas</option><option>Objetos</option><option>Iluminação</option><option>Decoração</option><option>Natureza</option><option>Outros</option></select></label><label>Imagem / textura<input id="objectTexture" type="file" accept="image/*" required></label><label>Preenchimento da imagem<select id="objectImageMode"><option value="repeat">Repetir (Tile)</option><option value="stretch">Esticar (Stretch)</option></select></label><label>Incremento ao mover (metros)<input id="objectMoveStep" type="number" min="0.5" max="20" step="0.5" value="1"></label><div class="object-live-preview"><small>PRÉVIA DA IMAGEM</small><div id="objectImagePreview" class="object-image-preview"><span>Selecione uma imagem para visualizar</span></div></div><div class="object-size-fields"><label>Largura (m / quadrados)<input id="objectWidth" type="number" min="1" max="100" value="1"></label><label>Altura (m / quadrados)<input id="objectHeight" type="number" min="1" max="100" value="1"></label></div><div id="wallHitboxFields" class="wall-hitbox-fields" hidden><b>Hitbox retangular da parede</b><p class="tiny muted">Arraste sobre a prévia para selecionar a área que bloqueia visão e luz; não define colisão física.</p><div id="wallHitboxPreview" class="wall-hitbox-preview" aria-label="Prévia real da parede; arraste para selecionar a hitbox"><img id="wallHitboxImage" alt="Prévia da imagem da parede"><i id="wallHitboxRect"></i></div><small class="hitbox-help">Use as alças nas bordas e nos cantos da imagem para ajustar a área.</small></div><button class="btn btn-gold" type="submit">Criar elemento</button></form>
@@ -246,122 +246,100 @@ function renderPlacedObjects(){
   if(snapMode==='grid'){xx=nearest(xx-p.w,xs)+p.w;yy=nearest(yy-p.h,ys)+p.h;}
   return{x:xx,y:yy};
  };
- const menu=document.createElement('div');menu.className='object-context-menu';menu.hidden=true;
- menu.innerHTML='<button type="button" data-action="resize">↔ Redimensionar</button><button type="button" data-action="rotate">⟳ Rotacionar</button><button type="button" data-action="move">↖ Mover</button><button type="button" data-action="delete" class="delete-object-action">✕ Apagar bloco</button>';
- world.appendChild(menu);
- let menuTarget=null;
- menu.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
-  if(!menuTarget)return;
-  if(btn.dataset.action==='delete'){
-   state.placedMapObjects=state.placedMapObjects.filter(q=>q.id!==menuTarget.id);
-   store.set('placedMapObjects',state.placedMapObjects);menuTarget=null;menu.hidden=true;renderPlacedObjects();return;
-  }
-  state.placedMapObjects.forEach(q=>q.selected=false);
-  menuTarget.selected=true;menuTarget.editMode=btn.dataset.action;
-  menu.hidden=true;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();
- });
- const hideMenu=()=>{menu.hidden=true;};
  state.placedMapObjects.forEach(p=>{
   const o=getObject(p);if(!o)return;
   p.w=Math.max(12,Number(p.w)||grid);p.h=Math.max(12,Number(p.h)||grid);p.rotation=Number(p.rotation)||0;
-  p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;p.editMode=p.editMode||'move';
+  p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;
   const wall=o.category==='Paredes',horizontal=p.w>=p.h;
   if(wall){if(horizontal)p.h=grid;else p.w=grid;}
   const el=document.createElement('div');el.className='placed-object'+(p.selected?' selected':'');
-  el.dataset.editMode=p.editMode;el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';el.style.transform='rotate('+p.rotation+'deg)';el.title=o.name;
-  const visual=document.createElement('div');visual.className='placed-object-visual';visual.style.position='absolute';visual.style.inset='0';visual.style.overflow='hidden';visual.style.pointerEvents='none';
+  el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px';el.style.transform='rotate('+p.rotation+'deg)';el.title=o.name;
+  const visual=document.createElement('div');visual.className='placed-object-visual';
   if(o.image){
    if(p.imageMode==='repeat'){visual.style.backgroundImage='url("'+o.image+'")';visual.style.backgroundRepeat='repeat';visual.style.backgroundSize=(p.tileW||grid)+'px '+(p.tileH||grid)+'px';}
-   else {
+   else{
     const img=document.createElement('img');img.src=o.image;img.alt=o.name;img.draggable=false;
     const hb=o.hitbox&&wall?o.hitbox:null;
     if(hb&&Number(hb.w)>0&&Number(hb.h)>0){
-     img.style.width=(10000/Number(hb.w))+'%';img.style.height=(10000/Number(hb.h))+'%';
-     img.style.maxWidth='none';img.style.position='absolute';
-     img.style.left=(-Number(hb.x||0)/Number(hb.w)*100)+'%';
-     img.style.top=(-Number(hb.y||0)/Number(hb.h)*100)+'%';
+     img.style.width=(10000/Number(hb.w))+'%';img.style.height=(10000/Number(hb.h))+'%';img.style.maxWidth='none';img.style.position='absolute';
+     img.style.left=(-Number(hb.x||0)/Number(hb.w)*100)+'%';img.style.top=(-Number(hb.y||0)/Number(hb.h)*100)+'%';
     }else{img.style.width='100%';img.style.height='100%';}
-    img.style.objectFit='fill';img.style.pointerEvents='none';visual.appendChild(img);
+    img.style.objectFit='fill';visual.appendChild(img);
    }
-  } else visual.classList.add('texture-'+(o.kind||'stone'));
+  }else visual.classList.add('texture-'+(o.kind||'stone'));
   el.appendChild(visual);
   const mode=document.createElement('select');mode.className='placed-image-mode';mode.title='Modo de imagem';
   mode.innerHTML='<option value="repeat">Repetir</option><option value="stretch">Esticar</option>';mode.value=p.imageMode;
   mode.addEventListener('pointerdown',e=>e.stopPropagation());
-  mode.addEventListener('change',e=>{p.imageMode=e.target.value;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});el.appendChild(mode);
+  mode.addEventListener('change',e=>{p.imageMode=e.target.value;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
+  el.appendChild(mode);
   const handle=(cls,title)=>{const h=document.createElement('i');h.className=cls;h.title=title;return h;};
   const dirs=wall?(horizontal?['e','w']:['n','s']):['n','s','e','w','ne','nw','se','sw'];
   dirs.forEach(dir=>{
    const h=handle('resize-handle handle-'+dir,'Arraste para redimensionar');
    h.addEventListener('pointerdown',e=>{
-    if(p.editMode!=='resize')return;
-    e.preventDefault();e.stopPropagation();
-    const sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,ow=p.w,oh=p.h,rad=p.rotation*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
-    h.setPointerCapture(e.pointerId);
+    e.preventDefault();e.stopPropagation();selectItem();
+    const sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,ow=p.w,oh=p.h,rad=p.rotation*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad),pid=e.pointerId;
+    h.setPointerCapture(pid);
     const move=ev=>{
-     const screenX=(ev.clientX-sx)/(editorZoom||1),screenY=(ev.clientY-sy)/(editorZoom||1);
-     const dx=screenX*cos+screenY*sin,dy=-screenX*sin+screenY*cos;
+     if(ev.pointerId!==pid)return;
+     const dx=((ev.clientX-sx)/(editorZoom||1))*cos+((ev.clientY-sy)/(editorZoom||1))*sin;
+     const dy=-((ev.clientX-sx)/(editorZoom||1))*sin+((ev.clientY-sy)/(editorZoom||1))*cos;
      let x=ox,y=oy,w=ow,hh=oh;
      if(dir.includes('e'))w=Math.max(12,ow+dx);
      if(dir.includes('s'))hh=Math.max(12,oh+dy);
-     if(dir.includes('w')){w=Math.max(12,ow-dx);x=ox+(ow-w);}
-     if(dir.includes('n')){hh=Math.max(12,oh-dy);y=oy+(oh-hh);}
+     if(dir.includes('w')){w=Math.max(12,ow-dx);x=ox+ow-w;}
+     if(dir.includes('n')){hh=Math.max(12,oh-dy);y=oy+oh-hh;}
      if(wall){if(horizontal){hh=grid;y=oy;}else{w=grid;x=ox;}}
-     p.x=x;p.y=y;p.w=w;p.h=hh;
-     el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';el.style.height=hh+'px';
+     Object.assign(p,{x,y,w,h:hh});
+     Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:hh+'px'});
     };
-    const done=()=>{h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',done);h.removeEventListener('pointercancel',done);store.set('placedMapObjects',state.placedMapObjects);};
+    const done=ev=>{if(ev.pointerId!==pid)return;h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',done);h.removeEventListener('pointercancel',done);store.set('placedMapObjects',state.placedMapObjects);};
     h.addEventListener('pointermove',move);h.addEventListener('pointerup',done);h.addEventListener('pointercancel',done);
    });el.appendChild(h);
   });
   const rot=handle('rotate-handle','Arraste para girar');rot.textContent='↻';
   rot.addEventListener('pointerdown',e=>{
-   if(p.editMode!=='rotate')return;
-   e.preventDefault();e.stopPropagation();
+   e.preventDefault();e.stopPropagation();selectItem();
    const rect=el.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
-   const start=Math.atan2(e.clientY-cy,e.clientX-cx),initial=p.rotation;
-   rot.setPointerCapture(e.pointerId);
+   const start=Math.atan2(e.clientY-cy,e.clientX-cx),initial=p.rotation,pid=e.pointerId;
+   rot.setPointerCapture(pid);
    const move=ev=>{
+    if(ev.pointerId!==pid)return;
     const now=Math.atan2(ev.clientY-cy,ev.clientX-cx);
     let angle=initial+(now-start)*180/Math.PI;
-    if(e.shiftKey)angle=Math.round(angle/15)*15;
+    if(ev.shiftKey)angle=Math.round(angle/15)*15;
     p.rotation=angle;el.style.transform='rotate('+angle+'deg)';
    };
-   const done=()=>{rot.removeEventListener('pointermove',move);rot.removeEventListener('pointerup',done);rot.removeEventListener('pointercancel',done);store.set('placedMapObjects',state.placedMapObjects);};
+   const done=ev=>{if(ev.pointerId!==pid)return;rot.removeEventListener('pointermove',move);rot.removeEventListener('pointerup',done);rot.removeEventListener('pointercancel',done);store.set('placedMapObjects',state.placedMapObjects);};
    rot.addEventListener('pointermove',move);rot.addEventListener('pointerup',done);rot.addEventListener('pointercancel',done);
   });el.appendChild(rot);
-  el.addEventListener('contextmenu',e=>{
-   e.preventDefault();e.stopPropagation();state.placedMapObjects.forEach(q=>q.selected=false);p.selected=true;menuTarget=p;
-   world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));
-   const wr=world.getBoundingClientRect(),scale=editorZoom||1;
-   menu.style.left=((e.clientX-wr.left+world.scrollLeft)/scale)+'px';
-   menu.style.top=((e.clientY-wr.top+world.scrollTop)/scale)+'px';menu.hidden=false;
-  });
-  el.addEventListener('pointerdown',e=>{
-   if(e.target.closest('.resize-handle,.rotate-handle,.placed-image-mode'))return;
-   if(e.button!==0)return;e.stopPropagation();hideMenu();
+  function selectItem(){
    state.placedMapObjects.forEach(q=>q.selected=false);p.selected=true;
    world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));
-   // Arrastar diretamente pelo corpo do item: não exige selecionar a ferramenta Mover.
-   // As alças continuam reservadas para redimensionar/rotacionar.
-   const origin={x:p.x,y:p.y},begin={x:e.clientX,y:e.clientY};let moved=false;
-   el.setPointerCapture(e.pointerId);el.classList.add('is-dragging');
+  }
+  el.addEventListener('pointerdown',e=>{
+   if(e.target.closest('.resize-handle,.rotate-handle,.placed-image-mode')||e.button!==0)return;
+   e.preventDefault();e.stopPropagation();selectItem();
+   const sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,pid=e.pointerId;let moved=false;
+   el.setPointerCapture(pid);el.classList.add('is-dragging');
    const move=ev=>{
-    const dx=(ev.clientX-begin.x)/(editorZoom||1),dy=(ev.clientY-begin.y)/(editorZoom||1);
+    if(ev.pointerId!==pid)return;
+    const dx=(ev.clientX-sx)/(editorZoom||1),dy=(ev.clientY-sy)/(editorZoom||1);
     if(Math.abs(dx)+Math.abs(dy)>1)moved=true;
-    const pos=snapPosition(p,origin.x+dx,origin.y+dy);
-    p.x=pos.x;p.y=pos.y;el.style.left=p.x+'px';el.style.top=p.y+'px';
+    const pos=snapPosition(p,ox+dx,oy+dy);p.x=pos.x;p.y=pos.y;
+    el.style.left=p.x+'px';el.style.top=p.y+'px';
    };
-   const done=()=>{
+   const done=ev=>{
+    if(ev.pointerId!==pid)return;
     el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',done);el.removeEventListener('pointercancel',done);
-    el.classList.remove('is-dragging');
-    if(moved)store.set('placedMapObjects',state.placedMapObjects);
+    el.classList.remove('is-dragging');if(moved)store.set('placedMapObjects',state.placedMapObjects);
    };
    el.addEventListener('pointermove',move);el.addEventListener('pointerup',done);el.addEventListener('pointercancel',done);
   });
+  el.addEventListener('contextmenu',e=>{e.preventDefault();selectItem();});
   world.appendChild(el);
  });
- world.addEventListener('pointerdown',e=>{if(!e.target.closest('.object-context-menu,.placed-object'))hideMenu();},{once:true});
 }
 function renderEditorGrid(){const w=$('#createMapWorld'),g=Math.max(0,Number($('#createGridSize').value)||0);w.style.setProperty('--editor-grid-size',Math.max(1,g)+'px');w.classList.toggle('grid-on',g>0);}
 function loadEditorBackground(){const w=$('#createMapWorld');w.innerHTML='';if(state.editorMapImage){const img=document.createElement('img');img.className='editor-background';img.src=state.editorMapImage;img.alt='Imagem-base';w.appendChild(img);}renderEditorGrid();renderPlacedObjects();}
