@@ -27,8 +27,11 @@ npm run dev
 
 Abra o endereço local exibido pelo Vite.
 
-## Importante: estado do projeto
-Esta é uma **base inicial utilizável para preparar uma sessão local**, com biblioteca de áudio e ferramentas de rolagem em desenvolvimento. O console aceita arquivos importados e toca localmente em camadas; ainda não transmite áudio aos jogadores. O Pocket Bard permanece um serviço externo: seu catálogo proprietário não é copiado para o projeto. Ainda não há contas, salas online, sincronização em tempo real, permissões Mestre/Jogador, WebRTC/OBS ou APK compilado. A biblioteca de texturas e os Tokens desta etapa ainda são protótipos locais: as miniaturas iniciais são padrões visuais ilustrativos, texturas importadas ficam disponíveis apenas durante a sessão atual do navegador e ainda não são aplicadas/pintadas no mapa. A prévia Mestre/Jogadores, os Tokens, as paredes e as luzes ainda funcionam somente neste navegador: não são transmitidas aos jogadores nem protegidas por permissões de servidor. A estratégia de sincronização offline/online das fichas está em `docs/ONLINE-SYNC.md`; os demais recursos estão descritos em `docs/ROADMAP.md` e precisam de backend e testes próprios.
+## Escopo e estado do projeto
+
+O escopo completo, incluindo requisitos confirmados, exclusões, pendências e divergências encontradas, está em [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). O planejamento de entregas está em [docs/ROADMAP.md](docs/ROADMAP.md).
+
+Esta versão ainda é um protótipo local. Não há contas, salas online, sincronização em tempo real, permissões seguras, WebRTC/OBS ou APK. Os Tokens atuais não estão integrados às fichas; a biblioteca de texturas ainda contém itens ilustrativos que serão removidos; o editor e as ferramentas de mapa ainda precisam ser reorganizados conforme os requisitos consolidados. A régua foi adicionada ao código, mas ainda precisa de teste funcional e visual em navegador.
 
 ## Estrutura
 - `legacy/`: arquivo original preservado, sem reescrever sua ficha.
