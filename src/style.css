@@ -20,3 +20,12 @@
 .map-world .map-image{display:block;max-width:none;max-height:none;width:auto;height:auto;user-select:none;pointer-events:none}
 .map-world .map-empty{min-width:280px;min-height:220px;display:flex;justify-content:center}
 @media(max-width:650px){.map-toolbar{gap:6px}.grid-control{flex-wrap:wrap}.map-stage{min-height:55vh}.zoom-value{width:62px}}
+
+/* Wall occlusion and simple square-based darkness preview */
+.vision-canvas{position:absolute;left:0;top:0;z-index:2;pointer-events:none;max-width:none;max-height:none}
+.map-world.grid-on:after{z-index:3}
+.tool-active{border-color:#d9b96e!important;background:#d9b96e24!important;color:#f2d58e!important}
+.map-stage.wall-cursor{cursor:crosshair}
+.map-stage.light-cursor{cursor:cell}
+#visionMode{max-width:190px;background:#15120f;color:#eee9df;border:1px solid var(--line);border-radius:5px;padding:8px}
+@media(max-width:650px){#visionMode{max-width:100%}.map-toolbar .grid-control{min-width:calc(50% - 8px)}}
