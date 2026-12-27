@@ -646,7 +646,7 @@ function renderInitiative(){
  $('#statPlayers').textContent=state.initiative.length;
  const strip=$('#mapInitiativeStrip');if(strip)strip.innerHTML=state.initiative.length?state.initiative.map((p,i)=>'<div class="map-init-chip '+(i===0?'active':'')+'"><span>'+(i+1)+'</span><b>'+escapeHtml(p.name)+'</b><small>'+Number(p.value||0)+'</small></div>').join(''):'<span class="map-init-empty">Iniciativa aparecerá aqui</span>';
 }
-function saveInit(){store.set('initiative',state.initiative);renderInitiative();}
+function saveInit(){state.initiative.sort((a,b)=>(Number(b.value)||0)-(Number(a.value)||0));store.set('initiative',state.initiative);renderInitiative();}
 $('#initiativeForm').onsubmit=e=>{e.preventDefault();state.initiative.push({name:$('#participantName').value.trim(),value:Number($('#participantInit').value)});e.target.reset();saveInit();};
 $('#sortInit').onclick=()=>{state.initiative.sort((a,b)=>b.value-a.value);saveInit();};
 $('#clearInit').onclick=()=>{state.initiative=[];saveInit();};
@@ -694,7 +694,7 @@ function openMapPicker(){
  d.addEventListener('click',e=>{if(e.target===d)d.close();});document.body.appendChild(d);d.showModal();
 }
 $('#mapStage').addEventListener('click',e=>{if(!$('#mapWorld .map-image')&&e.target.closest('.map-empty'))openMapPicker();});
-document.addEventListener('click',e=>{if(e.target.id==='chooseMapButton')openMapPicker();});
+
 let zoom=100,panX=0,panY=0,drag=null;
 const stage=$('#mapStage'),world=$('#mapWorld'),zoomInput=$('#zoomValue');
 function applyMapTransform(){
