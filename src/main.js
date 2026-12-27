@@ -99,7 +99,7 @@ $('#app').innerHTML = `
     <section class="view" id="mapa">
       <div class="eyebrow">MESA VIRTUAL</div><h1>Mapa</h1>
       <div class="panel map-tools map-toolbar" id="mapToolbar"><button class="btn" id="exitMapFullscreen" type="button">↙ Sair da tela cheia</button><div class="mode-switch"><button class="btn tool-active" id="editorMode">Visão do Mestre</button><button class="btn" id="playerMode">Prévia do jogador</button></div><span class="map-online-status" id="mapOnlineStatus">Offline · conexão online não configurada</span><span class="toolbar-sep"></span><label class="btn btn-gold file-label">Carregar imagem<input id="mapUpload" type="file" accept="image/*" hidden /></label><button class="btn" id="mapClear">Fechar mapa</button><span class="toolbar-sep"></span><button class="btn" id="zoomOut">−</button><input id="zoomValue" class="zoom-value" type="number" min="10" max="1000" step="1" value="100" aria-label="Zoom em porcentagem" /><span class="muted">%</span><button class="btn" id="zoomIn">+</button><button class="btn" id="zoomStep10">+10</button><button class="btn" id="zoomStep50">+50</button><button class="btn" id="zoomReset">100%</button><label class="grid-control">Grade <input id="gridSize" type="number" min="0" max="1000" step="1" value="70" /><small>px por quadrado · 0 desativa</small></label><span class="toolbar-sep"></span><button class="btn" id="visionPreviewToggle" type="button">◉ Visão: Mestre</button><div hidden><button id="wallTool" type="button"></button><button id="lightTool" type="button"></button><button id="clearWalls" type="button"></button><button id="clearLights" type="button"></button><input id="lightRadius" type="number" value="6"><input id="gridOpacity" type="number" min="0" max="100" value="35"><input id="gridColor" type="color" value="#ffffff"><select id="visionMode"><option value="master">Mestre</option><option value="players">Jogadores</option></select></div><span class="toolbar-sep"></span><span class="grid-control">Áreas temporárias</span><button class="btn" id="areaCircleTool" type="button">◯ Circular</button><button class="btn" id="areaConeTool" type="button">△ Cone</button><button class="btn" id="areaLineTool" type="button">／ Reta</button></div>
-      <div class="map-workspace transmission-workspace"><aside class="asset-sidebar token-sidebar" id="tokenSidebar"><div class="asset-head"><div><small>PARTICIPANTES</small><b>Lista da mesa</b></div></div><div class="token-tabs"><button class="asset-category selected" data-token-tab="players">Jogadores</button><button class="asset-category" data-token-tab="npcs">NPCs</button></div><section id="tokenListPanel"><div id="playerTokenList" class="player-token-list"></div></section></aside><button class="map-panel-toggle" id="toggleTokenPanel" type="button">☷ Participantes</button><button class="map-sheet-toggle" id="toggleCharacterPanel" type="button">▤ Ficha</button><div class="map-stage" id="mapStage" tabindex="0" aria-label="Mapa da mesa"><div class="map-world" id="mapWorld"><div class="map-empty map-empty-select"><span>▧</span><b>Nenhum mapa selecionado</b><small>Clique aqui para escolher um mapa.</small><button class="btn btn-gold" id="chooseMapButton" type="button">Escolher mapa</button></div></div><div class="map-initiative-strip" id="mapInitiativeStrip" aria-live="polite"></div><div class="table-dice-tray" id="tableDiceTray" aria-live="polite"><div class="table-dice-model" id="tableDiceModel">d20</div><div class="table-dice-info"><b id="tableDiceTitle">Selecione um Token</b><small id="tableDiceDetail">As rolagens aparecerão aqui na mesa.</small></div><button class="table-dice-close" id="tableDiceClose" type="button">×</button></div></div><aside class="character-sidebar" id="characterSidebar"><div class="character-sidebar-head"><small>FICHA ASSOCIADA</small><b id="characterSidebarTitle">Nenhum personagem</b></div><div id="characterSheetContent" class="character-sheet-content"><p class="empty-line">Clique em um Token para associar a ficha e habilitar as rolagens.</p></div></aside>
+      <div class="map-workspace transmission-workspace"><aside class="asset-sidebar token-sidebar" id="tokenSidebar"><div class="asset-head"><div><small>PARTICIPANTES</small><b>Lista da mesa</b></div></div><div class="token-tabs"><button class="asset-category selected" data-token-tab="players">Jogadores</button><button class="asset-category" data-token-tab="npcs">NPCs</button></div><section id="tokenListPanel"><div id="playerTokenList" class="player-token-list"></div></section></aside><button class="map-panel-toggle" id="toggleTokenPanel" type="button">☷ Participantes</button><button class="map-sheet-toggle" id="toggleCharacterPanel" type="button">▤ Ficha</button><div class="map-stage" id="mapStage" tabindex="0" aria-label="Mapa da mesa"><div class="map-world" id="mapWorld"><div class="map-empty map-empty-select"><span>▧</span><b>Nenhum mapa selecionado</b><small>Clique aqui para escolher um mapa.</small><button class="btn btn-gold" id="chooseMapButton" type="button">Escolher mapa</button></div></div><div class="map-initiative-strip" id="mapInitiativeStrip" aria-live="polite"></div><div class="table-dice-tray" id="tableDiceTray" aria-live="polite"><div class="table-dice-model" id="tableDiceModel">d20</div><div class="table-dice-info"><b id="tableDiceTitle">Selecione um Token</b><small id="tableDiceDetail">As rolagens aparecerão aqui na mesa.</small></div><button class="table-dice-close" id="tableDiceClose" type="button">×</button></div></div><aside class="character-sidebar" id="characterSidebar"><div class="character-sidebar-head"><small>FICHA COMPLETA</small><b id="characterSidebarTitle">Ficha original</b></div><div id="characterSheetContent" class="character-sheet-content"></div></aside>
     </section>
 
     <section class="view" id="notas">
@@ -241,31 +241,49 @@ function renderMapTokens(){
 }
 
 function renderCharacterSidebar(){
- const token=state.tokens.find(t=>t.id===selectedToken),content=$('#characterSheetContent');
- if(!token){$('#characterSidebarTitle').textContent='Nenhum personagem';content.innerHTML='<p class="empty-line">Clique em um Token para associar a ficha e habilitar as rolagens.</p>';return;}
- token.sheet=token.sheet||{abilities:{STR:0,DEX:0,CON:0,INT:0,WIS:0,CHA:0},skills:{},proficiencyBonus:2,advantage:false};
- const abilities=[['STR','Força'],['DEX','Destreza'],['CON','Constituição'],['INT','Inteligência'],['WIS','Sabedoria'],['CHA','Carisma']];
- const skills=['Acrobacia','Adestrar Animais','Arcanismo','Atletismo','Atuação','Enganação','Furtividade','História','Intimidação','Intuição','Investigação','Medicina','Natureza','Percepção','Persuasão','Prestidigitação','Religião','Sobrevivência'];
- $('#characterSidebarTitle').textContent=token.name||'Token sem nome';
- content.innerHTML='<div class="character-quick-stats"><span>CA <b>'+Number(token.ac||10)+'</b></span><span>PV <b>'+Number(token.hp||0)+'/'+Number(token.maxHP||1)+'</b></span></div><label class="sheet-prof-bonus">Bônus de proficiência <input id="sheetProfBonus" type="number" min="0" max="20" value="'+Number(token.sheet.proficiencyBonus??2)+'"></label><label class="sheet-advantage"><input id="sheetAdvantage" type="checkbox" '+(token.sheet.advantage?'checked':'')+'> Rolar com vantagem</label><h4>Atributos</h4><div class="sheet-ability-grid">'+abilities.map(([key,label])=>'<button class="sheet-roll" data-ability="'+key+'"><b>'+label+'</b><strong>'+signed(Number(token.sheet.abilities?.[key])||0)+'</strong><small>Rolar d20</small></button>').join('')+'</div><h4>Perícias</h4><div class="sheet-skill-list">'+skills.map(skill=>{const key=skill.toLowerCase().replaceAll(' ','_'),entry=token.sheet.skills?.[key]||{};return '<div class="sheet-skill-row"><label><input type="checkbox" data-skill-prof="'+key+'" '+(entry.proficient?'checked':'')+'> '+skill+'</label><button class="sheet-skill-roll" data-skill="'+key+'">'+signed(Number(entry.modifier)||0)+' · Rolar</button></div>';}).join('')+'</div><p class="tiny muted">Atributos e perícias editáveis associados ao Token. A sincronização automática com os campos da ficha original ainda precisa ser conectada.</p>';
- content.querySelector('#sheetProfBonus').onchange=e=>{token.sheet.proficiencyBonus=Math.max(0,Number(e.target.value)||0);saveTokenSheet(token);};
- content.querySelector('#sheetAdvantage').onchange=e=>{token.sheet.advantage=e.target.checked;saveTokenSheet(token);};
- content.querySelectorAll('[data-ability]').forEach(b=>b.onclick=()=>rollTokenCheck(token,'Atributo '+b.dataset.ability,Number(token.sheet.abilities?.[b.dataset.ability])||0,false));
- content.querySelectorAll('[data-skill-prof]').forEach(c=>c.onchange=()=>{const key=c.dataset.skillProf;token.sheet.skills[key]=token.sheet.skills[key]||{};token.sheet.skills[key].proficient=c.checked;saveTokenSheet(token);});
- content.querySelectorAll('[data-skill]').forEach(b=>b.onclick=()=>{const key=b.dataset.skill,entry=token.sheet.skills[key]||{},prof=entry.proficient?Number(token.sheet.proficiencyBonus||2):0;rollTokenCheck(token,'Perícia '+key.replaceAll('_',' '),Number(entry.modifier||0)+prof,entry.proficient);});
+ const token=state.tokens.find(t=>t.id===selectedToken);
+ const title=$('#characterSidebarTitle'),content=$('#characterSheetContent');
+ title.textContent=token?.name||'Ficha original';
+ const imported=!!store.get('originalSheetHtml','');
+ content.innerHTML='<p class="tiny muted">'+(token?'Ficha original associada à seleção: '+escapeHtml(token.name||'Token')+'.':'Importe a ficha HTML original para abrir e editar a ficha completa.')+'</p><label class="btn file-label original-sheet-import">Importar ficha original (.html)<input id="originalSheetFile" type="file" accept=".html,text/html" hidden></label><button class="btn btn-gold" id="openOriginalSheetButton" type="button" '+(imported?'':'disabled')+'>Abrir ficha original</button><p class="tiny muted">O aplicativo abre o arquivo original sem recriar nem substituir o layout. A ficha mantém seus próprios dados locais.</p>';
+ $('#originalSheetFile').onchange=async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{
+   const html=await file.text();
+   if(!/<html[\\s>]/i.test(html)||!/<script[\\s>]/i.test(html))throw new Error('Selecione o arquivo HTML completo da ficha original.');
+   store.set('originalSheetHtml',html);
+   $('#openOriginalSheetButton').disabled=false;
+   openOriginalSheet(token);
+  }catch(err){alert(err.message||'Não foi possível importar a ficha.');}
+  e.target.value='';
+ };
+ $('#openOriginalSheetButton').onclick=()=>openOriginalSheet(token);
 }
-function signed(n){return n>=0?'+'+n:String(n);}
-function saveTokenSheet(token){store.set('mapTokens',state.tokens);renderCharacterSidebar();}
-function rollTokenCheck(token,label,modifier,proficient){const advantage=!!token.sheet?.advantage,rolls=advantage?[Math.ceil(Math.random()*20),Math.ceil(Math.random()*20)]:[Math.ceil(Math.random()*20)],natural=advantage?Math.max(...rolls):rolls[0],total=natural+modifier,expr='1d20'+(modifier>=0?'+':'')+modifier;state.history.push({expr,total,results:rolls,time:Date.now(),character:token.name,check:label});state.history=state.history.slice(-60);store.set('history',state.history);renderHistory();showTableDiceResult(label,rolls,total,modifier,token.name,advantage?'Vantagem':proficient?'Proficiência':'');}
-function showTableDiceResult(label,rolls,total,modifier,name,tag){const tray=$('#tableDiceTray'),model=$('#tableDiceModel');tray.classList.add('has-result');model.textContent=rolls.length>1?rolls.join(' / '):String(rolls[0]);model.classList.remove('dice-tumble');$('#tableDiceTitle').textContent=name+' · '+label;$('#tableDiceDetail').textContent='d20 '+(rolls.length>1?'(vantagem) ':'')+signed(modifier)+' = '+total+(tag?' · '+tag:'');}
-$('#tableDiceClose').onclick=()=>$('#tableDiceTray').classList.remove('has-result');
-function showTokenSheet(token){selectedToken=token.id;renderTokenLists();renderCharacterSidebar();const dialog=document.createElement('dialog');dialog.className='token-sheet-dialog';dialog.innerHTML='<div class="token-sheet-head"><div><small>FICHA ASSOCIADA</small><h2>'+escapeHtml(token.name||'Token')+'</h2></div><button type="button" class="token-sheet-close">×</button></div><div class="token-sheet-stats"><div><small>CA</small><b>'+Number(token.ac||10)+'</b></div><div><small>PV</small><b>'+Number(token.hp||0)+' / '+Number(token.maxHP||1)+'</b></div></div><p class="tiny muted">A ficha associada está no painel lateral. Use atributos e perícias para rolar.</p>';dialog.querySelector('.token-sheet-close').onclick=()=>dialog.close();document.body.appendChild(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();}
+function openOriginalSheet(token){
+ const html=store.get('originalSheetHtml','');
+ if(!html){alert('Importe primeiro o arquivo HTML original da ficha.');return;}
+ const dialog=document.createElement('dialog');dialog.className='original-sheet-dialog';
+ const head=document.createElement('div');head.className='original-sheet-dialog-head';
+ const label=document.createElement('b');label.textContent='FICHA ORIGINAL'+(token?' · '+(token.name||'Token'):'');
+ const close=document.createElement('button');close.type='button';close.textContent='Fechar';close.className='btn';
+ head.append(label,close);
+ const frame=document.createElement('iframe');frame.className='original-sheet-frame';frame.title='Ficha original de D&D';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-downloads');frame.srcdoc=html;
+ dialog.append(head,frame);document.body.appendChild(dialog);
+ close.onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.showModal();
+}
+function showTokenSheet(token){
+ selectedToken=token.id;renderTokenLists();renderCharacterSidebar();openOriginalSheet(token);
+}
 function showTokenContextMenu(token,clientX,clientY){
  document.querySelectorAll('.token-context-menu').forEach(n=>n.remove());
  const menu=document.createElement('div');menu.className='token-context-menu';
  Object.assign(menu.style,{position:'fixed',left:Math.max(8,Math.min(innerWidth-190,clientX))+'px',top:Math.max(8,Math.min(innerHeight-220,clientY))+'px',zIndex:'10000'});
  const add=(label,fn)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=e=>{e.stopPropagation();menu.remove();fn();};menu.appendChild(button);};
- add('Ficha',()=>showTokenSheet(token));
+ add('Ficha original',()=>showTokenSheet(token));
+ add(token.stealth?'Revelar Token':'Tornar furtivo',()=>{token.stealth=!token.stealth;store.set('mapTokens',state.tokens);renderTokenLists();renderMapTokens();renderVision();});
+ add(token.onMap?'Retirar do mapa':'Colocar no mapa',()=>{token.onMap=!token.onMap;store.set('mapTokens',state.tokens);renderTokenLists();renderMapTokens();});
  add('Visão',()=>{
   const current=Number(token.darkVision)>0?String(token.darkVision):'Não';
   const answer=window.prompt('Visão no escuro em blocos. Digite um número ou “Não” para desativar:',current);
@@ -789,44 +807,16 @@ function segmentHitsRect(x1,y1,x2,y2,r){
   return t0<=t1;
 }
 function renderVision(){
-  const canvas=$('#visionCanvas'),img=$('#mapWorld .map-image');
-  if(!canvas||!img||!img.naturalWidth)return;
-  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
-  ctx.clearRect(0,0,w,h);
-  const playerView=visionMode.value==='players'||mapMode==='player';
-  if(playerView){
-    // O mapa da mesa ainda é uma imagem achatada. Escurecer o canvas inteiro
-    // escondia também o chão e as paredes; mantenha o cenário visível até a
-    // renderização por camadas permitir ocultar somente objetos fora da visão.
-    return;
-    const cell=Math.max(8,Number($('#gridSize').value)||70);
-    const radius=Math.max(1,Math.min(100,Number($('#lightRadius').value)||6))*cell;
-    ctx.globalCompositeOperation='destination-out';
-    const revealCells=(cx,cy,radius)=>{
-      const minX=Math.max(0,Math.floor((cx-radius)/cell)),maxX=Math.min(Math.ceil(w/cell),Math.ceil((cx+radius)/cell));
-      const minY=Math.max(0,Math.floor((cy-radius)/cell)),maxY=Math.min(Math.ceil(h/cell),Math.ceil((cy+radius)/cell));
-      for(let gy=minY;gy<maxY;gy++)for(let gx=minX;gx<maxX;gx++){
-        const x=gx*cell+cell/2,y=gy*cell+cell/2;
-        if(Math.hypot(x-cx,y-cy)>radius)continue;
-        if(state.walls.some(r=>segmentHitsRect(cx,cy,x,y,r)))continue;
-        ctx.fillRect(gx*cell,gy*cell,cell,cell);
-      }
-    };
-    for(const light of state.lights){
-      const radius=Math.max(1,Math.min(100,Number($('#lightRadius').value)||6))*cell;
-      revealCells(light.x,light.y,radius);
-    }
-    state.tokens.forEach(token=>{
-      if((token.type||'player')!=='player'||token.stealth)return;
-      const blocks=Math.max(0,Number(token.darkVision)||0);if(!blocks)return;
-      revealCells((Number(token.x)||0)+cell/2,(Number(token.y)||0)+cell/2,blocks*cell);
-    });
-    ctx.globalCompositeOperation='source-over';
-  } else {
-    state.walls.forEach(r=>{ctx.fillStyle='rgba(180,55,55,.22)';ctx.strokeStyle='#e46a62';ctx.lineWidth=Math.max(2,w/700);ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeRect(r.x,r.y,r.w,r.h);});
-    state.lights.forEach(l=>{ctx.beginPath();ctx.arc(l.x,l.y,Math.max(5,w/180),0,Math.PI*2);ctx.fillStyle='#f2ce75';ctx.fill();ctx.strokeStyle='#5a3e16';ctx.lineWidth=2;ctx.stroke();});
-    if(wallPreview){ctx.fillStyle='rgba(220,90,75,.2)';ctx.strokeStyle='#f08b7f';ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.fillRect(wallPreview.x,wallPreview.y,wallPreview.w,wallPreview.h);ctx.strokeRect(wallPreview.x,wallPreview.y,wallPreview.w,wallPreview.h);ctx.setLineDash([]);}
-  }
+ const canvas=$('#visionCanvas'),img=$('#mapWorld .map-image');
+ if(!canvas||!img||!img.naturalWidth)return;
+ const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ ctx.clearRect(0,0,w,h);
+ // A prévia não aplica uma máscara sobre a imagem achatada do mapa:
+ // isso apagava o cenário inteiro quando não havia fontes de visão.
+ if(visionMode.value==='players'||mapMode==='player')return;
+ state.walls.forEach(r=>{ctx.fillStyle='rgba(180,55,55,.22)';ctx.strokeStyle='#e46a62';ctx.lineWidth=Math.max(2,w/700);ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeRect(r.x,r.y,r.w,r.h);});
+ state.lights.forEach(l=>{ctx.beginPath();ctx.arc(l.x,l.y,Math.max(5,w/180),0,Math.PI*2);ctx.fillStyle='#f2ce75';ctx.fill();ctx.strokeStyle='#5a3e16';ctx.lineWidth=2;ctx.stroke();});
+ if(wallPreview){ctx.fillStyle='rgba(220,90,75,.2)';ctx.strokeStyle='#f08b7f';ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.fillRect(wallPreview.x,wallPreview.y,wallPreview.w,wallPreview.h);ctx.strokeRect(wallPreview.x,wallPreview.y,wallPreview.w,wallPreview.h);ctx.setLineDash([]);}
 }
 function mapPoint(e){
   const rect=world.getBoundingClientRect(),scale=zoom/100,img=$('#mapWorld .map-image');
