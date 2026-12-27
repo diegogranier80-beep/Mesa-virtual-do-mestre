@@ -114,3 +114,14 @@ A aplicação ainda é um protótipo local Vite. Não existem contas, salas onli
 - [ ] Testar responsividade em telas pequenas e grandes; garantir que abrir painéis não encolha permanentemente o mapa.
 
 **Referência:** imagem de interface enviada pelo usuário em 27/12/2026. Trata-se de orientação visual aproximada; não está implementada nem validada no navegador.
+
+
+## Complementos da Mesa — iniciativa e mapa não selecionado
+- [ ] Exibir a iniciativa na faixa/painel da Mesa para Mestre e participantes autorizados.
+- [ ] Atualizar visualmente a ordem imediatamente quando o Mestre definir, alterar ou reorganizar a iniciativa, sem recarregar a página.
+- [ ] Sincronizar a nova ordem com os participantes autorizados e indicar falha caso o servidor não confirme o salvamento.
+- [ ] Destacar o próximo participante a agir e manter a ordem dos demais visível.
+- [ ] Quando não houver mapa carregado, deixar a área central vazia clicável; ao Mestre clicar nela, abrir **Escolher mapa**.
+- [ ] Listar todos os mapas criados pelo Mestre e disponíveis para a campanha; selecionar um carrega-o na área central.
+- [ ] Não abrir o seletor ao clicar em áreas vazias de um mapa já carregado.
+- [ ] Adaptar o seletor ao celular e retornar ao mapa maximizado depois da escolha.
