@@ -273,7 +273,7 @@ function renderPlacedObjects(){
   const o=getObject(p);if(!o)return;
   p.x=Number(p.x)||0;p.y=Number(p.y)||0;p.w=Math.max(12,Number(p.w)||grid);p.h=Math.max(12,Number(p.h)||grid);p.rotation=Number(p.rotation)||0;
   p.imageMode=p.imageMode||o.imageMode||'repeat';p.tileW=p.tileW||grid;p.tileH=p.tileH||grid;
-  const wall=o.category==='Paredes;
+  const wall=o.category==='Paredes';
   const el=document.createElement('div');el.className='placed-object'+(p.selected?' selected':'');
   Object.assign(el.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px',transform:'rotate('+p.rotation+'deg)'});
   el.title=o.name;
