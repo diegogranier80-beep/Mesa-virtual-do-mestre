@@ -382,3 +382,7 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .create-map-world:not(.grid-on):after{display:none}
 .create-map-world .placed-object{contain:layout paint;will-change:transform;z-index:2}
 
+
+.map-online-status{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #a66a4b66;border-radius:5px;background:#4a211b55;color:#e3a18c;font-size:10px;white-space:nowrap}
+.map-online-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#c76d59;box-shadow:0 0 8px #c76d5966}
+@media(max-width:650px){.map-online-status{order:10;width:100%;justify-content:center}}
