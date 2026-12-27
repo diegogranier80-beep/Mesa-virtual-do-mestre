@@ -20,7 +20,7 @@ const state = {
   lights: store.get('mapLights', []),
   tokens: store.get('mapTokens', [])
 };
-state.tokens=state.tokens.map(t=>({...t,type:t.type||'player',onMap:t.onMap??true,ac:t.ac??10,hp:t.hp??10,maxHP:t.maxHP??10,stealth:t.stealth??false}));
+state.tokens=state.tokens.map(t=>({...t,type:t.type||'player',onMap:t.onMap??true,ac:t.ac??10,hp:t.hp??10,maxHP:t.maxHP??10,stealth:t.stealth??true}));
 const dieTypes = [4,6,8,10,12,20,100];
 let selectedDie = 20;
 let quantity = 1;
@@ -109,6 +109,10 @@ $('#app').innerHTML = `
 
 const textureCategories=['Chão','Paredes','Portas','Objetos','Iluminação','Decoração','Natureza','Outros'];
 const builtInTextures=[['Pedra antiga','Chão','stone'],['Lajes de mármore','Chão','marble'],['Tábuas de madeira','Chão','wood'],['Terra batida','Chão','earth']];
+if(!state.mapObjects.length){
+ state.mapObjects=builtInTextures.map((t,i)=>({id:'floor-'+i,name:t[0],category:t[1],kind:t[2],width:1,height:1,hitbox:null}));
+ store.set('mapObjects',state.mapObjects);
+}
 let activeTextureCategory='Chão',selectedTexture=null,customTextures=[],mapMode='master',selectedToken=null,activeTokenTab='players';
 function setMapMode(mode){
  mapMode=mode;$('#editorMode').classList.toggle('tool-active',mode==='master');$('#playerMode').classList.toggle('tool-active',mode==='player');
@@ -156,7 +160,7 @@ function renderCreatedObjects(){
 }
 function renderPlacedObjects(){
  const world=$('#createMapWorld');if(!world)return;world.querySelectorAll('.placed-object').forEach(n=>n.remove());
- state.placedMapObjects.forEach(p=>{const o=state.mapObjects.find(x=>x.id===p.objectId);if(!o)return;const el=document.createElement('div');el.className='placed-object';el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=(p.w||70)+'px';el.style.height=(p.h||70)+'px';if(o.image){const img=document.createElement('img');img.src=o.image;img.alt=o.name;el.appendChild(img);}el.title=o.name;
+ state.placedMapObjects.forEach(p=>{const o=state.mapObjects.find(x=>x.id===p.objectId);if(!o)return;const el=document.createElement('div');el.className='placed-object';el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=(p.w||70)+'px';el.style.height=(p.h||70)+'px';if(o.image){const img=document.createElement('img');img.src=o.image;img.alt=o.name;el.appendChild(img);}else{el.classList.add('texture-'+(o.kind||'stone'));}el.title=o.name;
  el.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.stopPropagation();const origin={x:p.x,y:p.y},start={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);const move=ev=>{const g=Math.max(1,Number($('#createGridSize').value)||70);let x=origin.x+ev.clientX-start.x,y=origin.y+ev.clientY-start.y;if($('#objectSnap').value==='locked'){x=Math.round(x/g)*g;y=Math.round(y/g)*g;}p.x=x;p.y=y;el.style.left=x+'px';el.style.top=y+'px';};const end=()=>{el.removeEventListener('pointermove',move);store.set('placedMapObjects',state.placedMapObjects);};el.addEventListener('pointermove',move);el.addEventListener('pointerup',end,{once:true});});
  el.addEventListener('dblclick',()=>{const w=prompt('Largura em pixels:',String(p.w||70)),h=prompt('Altura em pixels:',String(p.h||70));if(w&&h){p.w=Math.max(10,Number(w)||70);p.h=Math.max(10,Number(h)||70);store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();}});world.appendChild(el);});
 }
