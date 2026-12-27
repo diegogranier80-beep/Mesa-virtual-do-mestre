@@ -224,7 +224,7 @@ $('#createTokenButton').onclick=async()=>{
  if(file){if(!file.type.startsWith('image/')){alert('Selecione uma imagem válida.');return;}image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});}
  const hp=Math.max(1,Number($('#newTokenHP').value)||10);
  const token={id:'token-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name,type:$('#newTokenType').value,image,ac:Math.max(0,Number($('#newTokenAC').value)||10),hp,maxHP:hp,x:0,y:0,onMap:false,stealth:true,darkVision:0,sheet:{abilities:{STR:Number($('#newTokenSTR').value)||0,DEX:Number($('#newTokenDEX').value)||0,CON:Number($('#newTokenCON').value)||0,INT:Number($('#newTokenINT').value)||0,WIS:Number($('#newTokenWIS').value)||0,CHA:Number($('#newTokenCHA').value)||0},skills:{},proficiencyBonus:2,advantage:false}};
- state.tokens.push(token);store.set('mapTokens',state.tokens);$('#newTokenName').value='';$('#newTokenImage').value='';renderTokenLists();selectedToken=token.id;renderCharacterSidebar();renderMapTokens();
+ state.tokens.push(token);store.set('mapTokens',state.tokens);renderTransferCharacters();$('#newTokenName').value='';$('#newTokenImage').value='';renderTokenLists();selectedToken=token.id;renderCharacterSidebar();renderMapTokens();
 };
 
 function tokenCanSeePoint(x,y){
@@ -721,7 +721,7 @@ $('#mapStage').addEventListener('drop',e=>{
  const rect=world.getBoundingClientRect(),scale=zoom/100;
  const x=Math.max(0,(e.clientX-rect.left)/scale),y=Math.max(0,(e.clientY-rect.top)/scale);
  const copy={...source,id:'token-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),x,y,onMap:true,stealth:true,sheet:JSON.parse(JSON.stringify(source.sheet||{}))};
- state.tokens.push(copy);selectedToken=copy.id;store.set('mapTokens',state.tokens);renderTokenLists();renderMapTokens();renderCharacterSidebar();
+ state.tokens.push(copy);selectedToken=copy.id;store.set('mapTokens',state.tokens);renderTransferCharacters();renderTokenLists();renderMapTokens();renderCharacterSidebar();
 });
 $('#mapStage').addEventListener('click',e=>{if(!$('#mapWorld .map-image')&&e.target.closest('.map-empty'))openMapPicker();});
 
