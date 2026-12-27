@@ -96,9 +96,9 @@ $('#app').innerHTML = `
       </div>
     </section>
     <section class="view" id="mapa">
-      <div class="eyebrow">SALA / JOGADORES</div><h1>Transmissão do mapa</h1><p class="muted">Visualização do cenário durante a sessão. Prepare e organize mapas na aba Criação de mapas.</p>
+      <div class="eyebrow">MESA VIRTUAL</div><h1>Mapa</h1>
       <div class="panel map-tools map-toolbar"><button class="btn" id="exitMapFullscreen" type="button">↙ Sair da tela cheia</button><div class="mode-switch"><button class="btn tool-active" id="editorMode">Visão do Mestre</button><button class="btn" id="playerMode">Prévia do jogador</button></div><span class="toolbar-sep"></span><label class="btn btn-gold file-label">Carregar imagem<input id="mapUpload" type="file" accept="image/*" hidden /></label><button class="btn" id="mapClear">Fechar mapa</button><span class="toolbar-sep"></span><button class="btn" id="zoomOut">−</button><input id="zoomValue" class="zoom-value" type="number" min="10" max="1000" step="1" value="100" aria-label="Zoom em porcentagem" /><span class="muted">%</span><button class="btn" id="zoomIn">+</button><button class="btn" id="zoomStep10">+10</button><button class="btn" id="zoomStep50">+50</button><button class="btn" id="zoomReset">100%</button><label class="grid-control">Grade <input id="gridSize" type="number" min="0" max="1000" step="1" value="70" /><small>px por quadrado · 0 desativa</small></label><label class="grid-control">Opacidade <input id="gridOpacity" type="range" min="0" max="100" value="35" /></label><label class="grid-control">Cor <input id="gridColor" type="color" value="#ffffff" /></label><span class="toolbar-sep"></span><button class="btn" id="wallTool" type="button">▱ Parede antiga</button><button class="btn" id="lightTool" type="button">✦ Colocar luz</button><label class="grid-control">Alcance da luz <input id="lightRadius" type="number" min="1" max="100" value="6" /> m</label><label class="grid-control">Prévia <select id="visionMode"><option value="master">Mestre — mapa normal</option><option value="players">Jogadores — visão escura</option></select></label><button class="btn" id="clearWalls">Limpar paredes antigas</button><button class="btn" id="clearLights">Limpar luzes</button><button class="btn" id="rulerTool">⌁ Régua</button><button class="btn" id="clearRuler">Limpar medição</button></div>
-      <div class="map-workspace transmission-workspace"><aside class="asset-sidebar token-sidebar" id="tokenSidebar"><div class="asset-head"><div><small>PAINEL DO MESTRE</small><b>Personagens e criaturas</b></div></div><div class="token-tabs"><button class="asset-category selected" data-token-tab="players">Jogadores</button><button class="asset-category" data-token-tab="npcs">NPCs</button></div><section id="tokenListPanel"><div id="playerTokenList" class="player-token-list"></div></section><p class="asset-hint">A criação de personagens e Tokens vinculados será integrada à ficha original. Os registros antigos permanecem locais por enquanto.</p></aside><button class="map-panel-toggle" id="toggleTokenPanel" type="button" aria-label="Mostrar ou ocultar painel de Tokens">☷ Tokens</button><div class="map-stage" id="mapStage" tabindex="0" aria-label="Área de transmissão do mapa; arraste com botão direito ou botão do meio para mover"><div class="map-world" id="mapWorld"><div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Abra um mapa preparado na aba Criação de mapas.</small></div></div></div></div><p class="tiny muted">Esta área ainda é uma prévia local, sem transmissão em tempo real para jogadores conectados.</p>
+      <div class="map-workspace transmission-workspace"><aside class="asset-sidebar token-sidebar" id="tokenSidebar"><div class="asset-head"><div><small>PAINEL DO MESTRE</small><b>Personagens e criaturas</b></div></div><div class="token-tabs"><button class="asset-category selected" data-token-tab="players">Jogadores</button><button class="asset-category" data-token-tab="npcs">NPCs</button></div><section id="tokenListPanel"><div id="playerTokenList" class="player-token-list"></div></section><p class="asset-hint">A criação de personagens e Tokens vinculados será integrada à ficha original. Os registros antigos permanecem locais por enquanto.</p></aside><button class="map-panel-toggle" id="toggleTokenPanel" type="button" aria-label="Mostrar ou ocultar painel de Tokens">☷ Tokens</button><div class="map-stage" id="mapStage" tabindex="0" aria-label="Área de transmissão do mapa; arraste com botão direito ou botão do meio para mover"><div class="map-world" id="mapWorld"><div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Abra um mapa preparado na aba Criação de mapas.</small></div></div></div></div>
     </section>
 
     <section class="view" id="notas">
@@ -280,6 +280,18 @@ function renderCreatedObjects(){
  $('#createdObjectList').innerHTML=state.mapObjects.length?state.mapObjects.map(o=>'<div class="created-object-row"><span class="object-library-thumb" '+(o.image?'style="background-image:url('+o.image+')"':'')+'></span><div><b>'+escapeHtml(o.name)+'</b><small>'+escapeHtml(o.category)+'</small></div><button class="remove" data-delete-object="'+o.id+'">×</button></div>').join(''):'<p class="empty-line">Nenhum elemento criado ainda.</p>';
  $('#createdObjectList').querySelectorAll('[data-delete-object]').forEach(b=>b.onclick=()=>{state.mapObjects=state.mapObjects.filter(o=>o.id!==b.dataset.deleteObject);store.set('mapObjects',state.mapObjects);renderCreatedObjects();renderObjectLibrary();});
 }
+function snapObjectPosition(x,y,w,h,grid,mode,items,exclude=null){
+ if(mode==='off')return{x,y};
+ const threshold=Math.max(8,grid*.24),others=items.filter(q=>q!==exclude),xs=[],ys=[];
+ others.forEach(q=>{const qx=Number(q.x)||0,qy=Number(q.y)||0;xs.push(qx,qx+(Number(q.w)||grid));ys.push(qy,qy+(Number(q.h)||grid));});
+ const snapAxis=(pos,size,edges)=>{
+  let best=mode==='grid'?Math.round(pos/grid)*grid:pos;
+  let distance=mode==='grid'?Math.abs(best-pos):Infinity;
+  edges.forEach(edge=>[edge,edge-size].forEach(candidate=>{const d=Math.abs(candidate-pos);if(d<=threshold&&d<distance){best=candidate;distance=d;}}));
+  return best;
+ };
+ return{x:snapAxis(x,w,xs),y:snapAxis(y,h,ys)};
+}
 function renderPlacedObjects(){
  const world=$('#createMapWorld');if(!world)return;
  world.querySelectorAll('.placed-object,.object-context-menu').forEach(n=>n.remove());
@@ -294,18 +306,8 @@ function renderPlacedObjects(){
  const view=stage?.getBoundingClientRect(),worldRect=world.getBoundingClientRect();
  const margin=grid*3;
  const visible=view?{left:(stage.scrollLeft-margin)/editorZoom,top:(stage.scrollTop-margin)/editorZoom,right:(stage.scrollLeft+stage.clientWidth+margin)/editorZoom,bottom:(stage.scrollTop+stage.clientHeight+margin)/editorZoom}:null;
- const snapPosition=(p,x,y)=>{
-  if(snapMode==='off')return{x,y};
-  const others=state.placedMapObjects.filter(q=>q!==p),threshold=Math.max(10,grid*.2);
-  let xx=snapMode==='grid'?Math.round(x/grid)*grid:x,yy=snapMode==='grid'?Math.round(y/grid)*grid:y;
-  const xs=[],ys=[];
-  others.forEach(q=>{xs.push(q.x,q.x+q.w);ys.push(q.y,q.y+q.h);});
-  const nearest=(v,arr)=>{let out=v,d=threshold;arr.forEach(a=>{const n=Math.abs(a-v);if(n<d){out=a;d=n;}});return out;};
-  xx=nearest(xx,xs);yy=nearest(yy,ys);
-  if(snapMode==='grid'){xx=nearest(xx-p.w,xs)+p.w;yy=nearest(yy-p.h,ys)+p.h;}
-  return{x:xx,y:yy};
- };
- const zoom=()=>Math.max(.01,Number(editorZoom)||1);
+ const snapPosition=(p,x,y)=>snapObjectPosition(x,y,p.w,p.h,grid,snapMode,state.placedMapObjects,p);
+  const zoom=()=>Math.max(.01,Number(editorZoom)||1);
  const selectItem=(p,el)=>{
   state.placedMapObjects.forEach(q=>q.selected=q===p);
   world.querySelectorAll('.placed-object').forEach(n=>n.classList.toggle('selected',n===el));
@@ -526,7 +528,7 @@ function initMapCreation(){
  const stopEditorPan=e=>{if(!editorPan||e.pointerId!==editorPan.pointerId)return;const clickBlank=!editorPan.moved;editorPan=null;editorStage.classList.remove('editor-panning');if(clickBlank){state.placedMapObjects.forEach(p=>p.selected=false);editorWorld.querySelectorAll('.placed-object').forEach(n=>n.classList.remove('selected'));editorWorld.querySelectorAll('.object-context-menu').forEach(n=>n.remove());}};
  editorStage.addEventListener('pointerup',stopEditorPan);editorStage.addEventListener('pointercancel',stopEditorPan);editorStage.addEventListener('lostpointercapture',stopEditorPan);
  $('#createMapStage').addEventListener('dragover',e=>e.preventDefault());
- $('#createMapStage').addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/object-id');if(!state.mapObjects.some(o=>o.id===id))return;const r=$('#createMapWorld').getBoundingClientRect(),g=Math.max(1,Number($('#createGridSize').value)||70),snap=$('#objectSnap').value;let x=(e.clientX-r.left)/editorZoom,y=(e.clientY-r.top)/editorZoom;const obj=state.mapObjects.find(o=>o.id===id),wall=obj?.category==='Paredes';let w=Math.max(1,Number(obj?.width)||1)*g,h=Math.max(1,Number(obj?.height)||1)*g;if(wall){if(w>=h)h=g;else w=g;}if(snap==='grid'){x=Math.round(x/g)*g;y=Math.round(y/g)*g;}else if(snap==='free'){const others=state.placedMapObjects,threshold=Math.max(10,g*.2);const align=(pos,size,edges)=>{let best=pos,delta=threshold+1;for(const edge of edges)for(const candidate of [pos,pos+size]){const d=edge-candidate;if(Math.abs(d)<Math.abs(delta)){delta=d;best=pos+d;}}return best;};const xs=[],ys=[];others.forEach(q=>{xs.push(q.x,q.x+q.w);ys.push(q.y,q.y+q.h);});x=align(x,w,xs);y=align(y,h,ys);}const p={id:'placed-'+Date.now(),objectId:id,x,y,w,h,tileW:g,tileH:g,moveStep:obj?.moveStep||1,imageMode:obj?.imageMode||'repeat',rotation:0,selected:true,editMode:'move'};state.placedMapObjects.forEach(q=>q.selected=false);state.placedMapObjects.push(p);store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
+ $('#createMapStage').addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/object-id');if(!state.mapObjects.some(o=>o.id===id))return;const r=$('#createMapWorld').getBoundingClientRect(),g=Math.max(1,Number($('#createGridSize').value)||70),snap=$('#objectSnap').value;let x=(e.clientX-r.left)/editorZoom,y=(e.clientY-r.top)/editorZoom;const obj=state.mapObjects.find(o=>o.id===id),wall=obj?.category==='Paredes';let w=Math.max(1,Number(obj?.width)||1)*g,h=Math.max(1,Number(obj?.height)||1)*g;if(wall){if(w>=h)h=g;else w=g;}const snapped=snapObjectPosition(x,y,w,h,g,snap,state.placedMapObjects);x=snapped.x;y=snapped.y;const p={id:'placed-'+Date.now(),objectId:id,x,y,w,h,tileW:g,tileH:g,moveStep:obj?.moveStep||1,imageMode:obj?.imageMode||'repeat',rotation:0,selected:true,editMode:'move'};state.placedMapObjects.forEach(q=>q.selected=false);state.placedMapObjects.push(p);store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
  $('#sendMapToSession').onclick=()=>{
   if(state.editorMapImage){state.mapUrl=state.editorMapImage;}
   else{
@@ -549,7 +551,7 @@ function initMapCreation(){
     }
     items.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+paint+'" stroke="none" transform="rotate('+rotation+' '+(x+w/2)+' '+(y+h/2)+')"/>');
    });
-   const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><defs>'+defs.join('')+'</defs><rect width="100%" height="100%" fill="#ffffff"/>'+items.join('')+'</svg>';
+   const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><defs>'+defs.join('')+'</defs>'+items.join('')+'</svg>';
    state.mapUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   }
   $('#mapWorld').innerHTML='<img class="map-image" src="'+state.mapUrl+'" alt="Mapa"><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas><div class="token-layer" id="tokenLayer"></div>';
@@ -626,10 +628,13 @@ let zoom=100,panX=0,panY=0,drag=null;
 const stage=$('#mapStage'),world=$('#mapWorld'),zoomInput=$('#zoomValue');
 function applyMapTransform(){
   world.style.transform=`translate(calc(-50% + ${panX}px),calc(-50% + ${panY}px)) scale(${zoom/100})`;
-  world.style.setProperty('--grid-size',`${Math.max(1,Number($("#gridSize").value)||70)}px`);
-  world.style.setProperty('--grid-opacity',Number($('#gridOpacity').value)/100);
-  world.style.setProperty('--grid-color',$('#gridColor').value);
-  world.classList.toggle('grid-on',Number($('#gridSize').value)>0);
+  stage.style.setProperty('--grid-size',`${Math.max(1,Number($("#gridSize").value)||70)}px`);
+  stage.style.setProperty('--grid-opacity',Number($('#gridOpacity').value)/100);
+  stage.style.setProperty('--grid-color',$('#gridColor').value);
+  stage.style.setProperty('--map-zoom',String(zoom/100));
+  stage.style.setProperty('--map-pan-x',panX+'px');
+  stage.style.setProperty('--map-pan-y',panY+'px');
+  stage.classList.toggle('grid-on',Number($('#gridSize').value)>0);
   zoomInput.value=String(zoom);
 }
 function setZoom(v){zoom=Math.max(10,Math.min(1000,Math.round(Number(v)||100)));applyMapTransform();}
