@@ -84,7 +84,7 @@ $('#app').innerHTML = `
         <aside class="map-editor-menu"><div class="editor-menu-title">ESPAÇO DE TRABALHO</div><button class="editor-menu-item active" data-create-panel="mapa-editor">▧ <span>Editor do mapa</span></button><button class="editor-menu-item" data-create-panel="objetos-editor">▦ <span>Criador de objetos</span></button><div class="editor-menu-divider"></div><div class="editor-menu-title">CATEGORIAS</div><div id="objectCategoryMenu" class="object-category-menu"></div><p class="editor-menu-note">Biblioteca inicial com materiais prontos. Use o Criador de objetos para adicionar suas próprias imagens.</p></aside>
         <section class="map-editor-main">
           <div class="map-editor-panel active" id="mapa-editor"><div class="editor-toolbar"><button class="btn" id="exitEditorFullscreen" type="button">↙ Sair da tela cheia</button><button class="btn" id="toggleObjectLibrary" type="button">☷ Biblioteca</button><button class="btn" id="editorZoomOut" type="button" title="Diminuir zoom">−</button><button class="btn" id="editorZoomReset" type="button" title="Redefinir zoom">100%</button><button class="btn" id="editorZoomIn" type="button" title="Aumentar zoom">＋</button><span class="editor-status">Arraste com botão direito ou roda pressionada para mover · roda para zoom</span><label class="btn btn-gold file-label">＋ Imagem-base<input id="createMapUpload" type="file" accept="image/*" hidden></label><button class="btn" id="createMapClear">Limpar área</button><label class="grid-control">Grade <input id="createGridSize" type="number" min="0" max="1000" value="70"></label><label class="grid-control">Encaixe <select id="objectSnap"><option value="grid">Encaixe ativado</option><option value="free">Modo Livre</option><option value="off">Encaixe desativado</option></select></label><button class="btn" id="createMapSave">Salvar projeto</button><button class="btn btn-gold" id="sendMapToSession">Abrir na transmissão</button><span id="createMapStatus" class="editor-status">Salvo neste dispositivo</span></div>
-            <div class="editor-canvas-layout"><aside class="editor-object-library"><div class="asset-head"><div><small>BIBLIOTECA</small><b id="objectLibraryTitle">Chão</b></div></div><div id="objectLibraryList" class="object-library-list"></div><p class="asset-hint">Arraste um item para a área de trabalho. Ele começa em 1 quadrado.</p></aside><div class="create-map-stage" id="createMapStage"><div class="create-map-world grid-on" id="createMapWorld"><div class="map-empty"><span>▧</span><b>Área de criação vazia</b><small>Carregue uma imagem-base ou arraste itens da biblioteca.</small></div></div></div></div>
+            <div class="editor-shortcut-guide"><span><kbd>G</kbd> mover</span><span><kbd>R</kbd> rotacionar</span><span><kbd>S</kbd> redimensionar</span><span><kbd>Shift</kbd> + rotação: 15°</span><span><kbd>Enter</kbd> confirmar</span><span><kbd>Esc</kbd> cancelar</span><span><kbd>Shift+D</kbd> duplicar</span><span><kbd>Del</kbd> apagar</span><span><kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> desfazer/refazer</span><span><kbd>Setas</kbd> mover</span></div><div class="editor-canvas-layout"><aside class="editor-object-library"><div class="asset-head"><div><small>BIBLIOTECA</small><b id="objectLibraryTitle">Chão</b></div></div><div id="objectLibraryList" class="object-library-list"></div><p class="asset-hint">Arraste um item para a área de trabalho. Ele começa em 1 quadrado.</p></aside><div class="create-map-stage" id="createMapStage"><div class="create-map-world grid-on" id="createMapWorld"><div class="map-empty"><span>▧</span><b>Área de criação vazia</b><small>Carregue uma imagem-base ou arraste itens da biblioteca.</small></div></div></div></div>
           </div>
           <div class="map-editor-panel" id="objetos-editor"><div class="editor-toolbar"><div><div class="eyebrow">BIBLIOTECA DE ELEMENTOS</div><h2>Criador de objetos</h2></div></div><div class="object-creator-layout">
             <form id="objectCreatorForm" class="panel object-creator-form"><label>Nome<input id="objectName" maxlength="60" placeholder="Ex.: Parede de pedra" required></label><label>Categoria<select id="objectCategory"><option>Chão</option><option>Paredes</option><option>Portas</option><option>Objetos</option><option>Iluminação</option><option>Decoração</option><option>Natureza</option><option>Outros</option></select></label><label>Imagem / textura<input id="objectTexture" type="file" accept="image/*" required></label><label>Preenchimento da imagem<select id="objectImageMode"><option value="repeat">Repetir (Tile)</option><option value="stretch">Esticar (Stretch)</option></select></label><label>Incremento ao mover (metros)<input id="objectMoveStep" type="number" min="0.5" max="20" step="0.5" value="1"></label><div class="object-live-preview"><small>PRÉVIA DA IMAGEM</small><div id="objectImagePreview" class="object-image-preview"><span>Selecione uma imagem para visualizar</span></div></div><div class="object-size-fields"><label>Largura (m / quadrados)<input id="objectWidth" type="number" min="1" max="100" value="1"></label><label>Altura (m / quadrados)<input id="objectHeight" type="number" min="1" max="100" value="1"></label></div><div id="wallHitboxFields" class="wall-hitbox-fields" hidden><b>Hitbox retangular da parede</b><p class="tiny muted">Arraste sobre a prévia para selecionar a área que bloqueia visão e luz; não define colisão física.</p><div id="wallHitboxPreview" class="wall-hitbox-preview" aria-label="Prévia real da parede; arraste para selecionar a hitbox"><img id="wallHitboxImage" alt="Prévia da imagem da parede"><i id="wallHitboxRect"></i></div><small class="hitbox-help">Use as alças nas bordas e nos cantos da imagem para ajustar a área.</small></div><button class="btn btn-gold" type="submit">Criar elemento</button></form>
@@ -452,7 +452,7 @@ function initMapCreation(){
   const el=editorWorld.querySelector('.placed-object.selected');if(!el)return;
   const rect=el.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
   remember();
-  transform={mode,pid:p.id,before:clonePlaced(),startX:0,startY:0,x:p.x,y:p.y,w:p.w,h:p.h,rotation:p.rotation||0,cx,cy,startAngle:0};
+  transform={mode,pid:p.id,before:clonePlaced(),startX:windowPointer.x,startY:windowPointer.y,x:p.x,y:p.y,w:p.w,h:p.h,rotation:p.rotation||0,cx,cy,startAngle:Math.atan2(windowPointer.y-cy,windowPointer.x-cx)};
   transform.startAngle=Math.atan2(windowPointer.y-cy,windowPointer.x-cx);
   editorStage.classList.add('transforming-'+mode);
   $('#createMapStatus').textContent=mode==='move'?'Mover: arraste · Enter confirma · Esc cancela':mode==='rotate'?'Rotacionar: mova o mouse · Shift fixa em 15° · Enter confirma':'Escala: mova o mouse · Shift mantém proporção · Enter confirma';
@@ -468,9 +468,8 @@ function initMapCreation(){
    if($('#objectSnap').value==='grid'){const g=Math.max(1,Number($('#createGridSize').value)||70);x=Math.round(x/g)*g;y=Math.round(y/g)*g;}
    p.x=x;p.y=y;el.style.left=x+'px';el.style.top=y+'px';
   }else if(transform.mode==='scale'){
-   const base=Math.max(transform.w,transform.h,1),factor=Math.max(.05,1+dx/base);
+   const base=Math.max(transform.w,transform.h,1),factor=Math.max(.05,1+(dx-dy)/(base*2));
    let w=transform.w*factor,h=transform.h*factor;
-   if(e.shiftKey){const f=Math.max(.05,1+Math.max(Math.abs(dx),Math.abs(dy))/base);w=transform.w*f;h=transform.h*f;}
    const obj=state.mapObjects.find(o=>o.id===p.objectId);
    if(obj?.category==='Paredes'){const g=Math.max(1,Number($('#createGridSize').value)||70);if(transform.w>=transform.h)h=g;else w=g;}
    p.w=Math.max(12,w);p.h=Math.max(12,h);el.style.width=p.w+'px';el.style.height=p.h+'px';
@@ -481,17 +480,7 @@ function initMapCreation(){
    p.rotation=angle;el.style.transform='rotate('+angle+'deg)';
   }
  });
- editorStage.addEventListener('pointerdown',e=>{
-  if(!transform)return;
-  if(e.button!==0)return;
-  transform.startX=e.clientX;transform.startY=e.clientY;
-  if(transform.mode==='rotate'){
-   const el=editorWorld.querySelector('.placed-object.selected'),r=el?.getBoundingClientRect();
-   if(r){transform.cx=r.left+r.width/2;transform.cy=r.top+r.height/2;transform.startAngle=Math.atan2(e.clientY-transform.cy,e.clientX-transform.cx);}
-  }
-  editorStage.setPointerCapture(e.pointerId);e.preventDefault();
- });
- editorStage.addEventListener('pointerup',()=>{if(transform){store.set('placedMapObjects',state.placedMapObjects);transform=null;editorStage.classList.remove('transforming-move','transforming-rotate','transforming-scale');$('#createMapStatus').textContent='Transformação aplicada';}});
+
  const undo=()=>{if(!undoStack.length)return;redoStack.push(clonePlaced());state.placedMapObjects=undoStack.pop();transform=null;store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();};
  const redo=()=>{if(!redoStack.length)return;undoStack.push(clonePlaced());state.placedMapObjects=redoStack.pop();store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();};
  document.addEventListener('keydown',e=>{
