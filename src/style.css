@@ -293,3 +293,18 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .placed-object .handle-se{right:-8px;bottom:-8px;cursor:nwse-resize}
 .placed-object .handle-sw{left:-8px;bottom:-8px;cursor:nesw-resize}
 .placed-object img{position:absolute;max-width:none;pointer-events:none}
+
+/* Ajuste direto da hitbox na imagem: alças visuais nas bordas e cantos */
+.hitbox-help{display:block;color:var(--muted);font-size:10px;line-height:1.45}
+.wall-hitbox-preview{height:190px;overflow:hidden;position:relative;touch-action:none;user-select:none}
+.wall-hitbox-preview img{display:block!important;object-fit:fill}
+.wall-hitbox-preview i{pointer-events:none;box-sizing:border-box}
+.hitbox-handle{position:absolute;display:block;width:12px;height:12px;background:#f3d18b;border:2px solid #21180e;border-radius:2px;box-shadow:0 1px 5px #000b;pointer-events:auto;touch-action:none}
+.hitbox-n,.hitbox-s{left:calc(50% - 6px);cursor:ns-resize}
+.hitbox-n{top:-6px}.hitbox-s{bottom:-6px}
+.hitbox-e,.hitbox-w{top:calc(50% - 6px);cursor:ew-resize}
+.hitbox-e{right:-6px}.hitbox-w{left:-6px}
+.hitbox-ne,.hitbox-nw,.hitbox-se,.hitbox-sw{cursor:nwse-resize}
+.hitbox-ne{right:-6px;top:-6px}.hitbox-nw{left:-6px;top:-6px}
+.hitbox-se{right:-6px;bottom:-6px}.hitbox-sw{left:-6px;bottom:-6px}
+.object-context-menu .delete-object-action{color:#ef9a88;border-top:1px solid #ffffff20;margin-top:3px;padding-top:11px}
