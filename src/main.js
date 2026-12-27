@@ -527,7 +527,34 @@ function initMapCreation(){
  editorStage.addEventListener('pointerup',stopEditorPan);editorStage.addEventListener('pointercancel',stopEditorPan);editorStage.addEventListener('lostpointercapture',stopEditorPan);
  $('#createMapStage').addEventListener('dragover',e=>e.preventDefault());
  $('#createMapStage').addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/object-id');if(!state.mapObjects.some(o=>o.id===id))return;const r=$('#createMapWorld').getBoundingClientRect(),g=Math.max(1,Number($('#createGridSize').value)||70),snap=$('#objectSnap').value;let x=(e.clientX-r.left)/editorZoom,y=(e.clientY-r.top)/editorZoom;const obj=state.mapObjects.find(o=>o.id===id),wall=obj?.category==='Paredes';let w=Math.max(1,Number(obj?.width)||1)*g,h=Math.max(1,Number(obj?.height)||1)*g;if(wall){if(w>=h)h=g;else w=g;}if(snap==='grid'){x=Math.round(x/g)*g;y=Math.round(y/g)*g;}else if(snap==='free'){const others=state.placedMapObjects,threshold=Math.max(10,g*.2);const align=(pos,size,edges)=>{let best=pos,delta=threshold+1;for(const edge of edges)for(const candidate of [pos,pos+size]){const d=edge-candidate;if(Math.abs(d)<Math.abs(delta)){delta=d;best=pos+d;}}return best;};const xs=[],ys=[];others.forEach(q=>{xs.push(q.x,q.x+q.w);ys.push(q.y,q.y+q.h);});x=align(x,w,xs);y=align(y,h,ys);}const p={id:'placed-'+Date.now(),objectId:id,x,y,w,h,tileW:g,tileH:g,moveStep:obj?.moveStep||1,imageMode:obj?.imageMode||'repeat',rotation:0,selected:true,editMode:'move'};state.placedMapObjects.forEach(q=>q.selected=false);state.placedMapObjects.push(p);store.set('placedMapObjects',state.placedMapObjects);renderPlacedObjects();});
- $('#sendMapToSession').onclick=()=>{if(!state.editorMapImage){$('#createMapStatus').textContent='Adicione uma imagem-base primeiro.';return;}state.mapUrl=state.editorMapImage;$('#mapWorld').innerHTML='<img class="map-image" src="'+state.mapUrl+'" alt="Mapa"><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas><div class="token-layer" id="tokenLayer"></div>';const img=$('#mapWorld .map-image');img.addEventListener('load',()=>{setupVisionCanvas();applyMapTransform();});navigate('mapa');};
+ $('#sendMapToSession').onclick=()=>{
+  if(state.editorMapImage){state.mapUrl=state.editorMapImage;}
+  else{
+   const placed=state.placedMapObjects.map(p=>({p,o:state.mapObjects.find(o=>o.id===p.objectId)})).filter(x=>x.o);
+   if(!placed.length){$('#createMapStatus').textContent='Adicione elementos ao cenário antes de abrir na transmissão.';return;}
+   const minX=Math.min(0,...placed.map(x=>Number(x.p.x)||0)),minY=Math.min(0,...placed.map(x=>Number(x.p.y)||0));
+   const maxX=Math.max(1200,...placed.map(x=>(Number(x.p.x)||0)+(Number(x.p.w)||70))),maxY=Math.max(900,...placed.map(x=>(Number(x.p.y)||0)+(Number(x.p.h)||70)));
+   const width=Math.ceil(maxX-minX),height=Math.ceil(maxY-minY),defs=[],items=[];
+   placed.forEach(({p,o},i)=>{
+    const x=(Number(p.x)||0)-minX,y=(Number(p.y)||0)-minY,w=Math.max(12,Number(p.w)||70),h=Math.max(12,Number(p.h)||70),rotation=Number(p.rotation)||0;
+    let paint='#d7d0c4';
+    if(o.image){
+     if((p.imageMode||o.imageMode)==='repeat'){
+      const id='pat'+i,tw=Math.max(1,Number(p.tileW)||70),th=Math.max(1,Number(p.tileH)||70);
+      defs.push('<pattern id="'+id+'" patternUnits="userSpaceOnUse" width="'+tw+'" height="'+th+'"><image href="'+o.image+'" width="'+tw+'" height="'+th+'" preserveAspectRatio="none"/></pattern>');
+      paint='url(#'+id+')';
+     }else{
+      items.push('<image href="'+o.image+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="none" transform="rotate('+rotation+' '+(x+w/2)+' '+(y+h/2)+')"/>');return;
+     }
+    }
+    items.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+paint+'" stroke="none" transform="rotate('+rotation+' '+(x+w/2)+' '+(y+h/2)+')"/>');
+   });
+   const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><defs>'+defs.join('')+'</defs><rect width="100%" height="100%" fill="#ffffff"/>'+items.join('')+'</svg>';
+   state.mapUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  }
+  $('#mapWorld').innerHTML='<img class="map-image" src="'+state.mapUrl+'" alt="Mapa"><canvas class="vision-canvas" id="visionCanvas" aria-hidden="true"></canvas><div class="token-layer" id="tokenLayer"></div>';
+  const img=$('#mapWorld .map-image');img.addEventListener('load',()=>{setupVisionCanvas();applyMapTransform();});navigate('mapa');
+ };
  if(state.editorMapImage)loadEditorBackground();else{renderEditorGrid();renderPlacedObjects();}
  // Transformações são feitas somente pelas alças visuais; não há atalhos de teclado.
  $('#toggleTokenPanel').onclick=()=>$('#tokenSidebar').classList.toggle('panel-collapsed');
