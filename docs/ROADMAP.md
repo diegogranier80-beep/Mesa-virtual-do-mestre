@@ -71,3 +71,14 @@ O escopo completo e as regras consolidadas estão em [REQUIREMENTS.md](./REQUIRE
 
 ## Estado técnico atual
 A aplicação ainda é um protótipo local Vite. Não existem contas, salas online, sincronização real, permissões seguras, transmissão WebRTC ou APK. Consulte REQUIREMENTS.md para a lista detalhada de requisitos, divergências e decisões pendentes.
+
+
+## Requisitos adicionados em 27/12/2026 — interface e imagens
+- [ ] Fazer a Transmissão do Mapa ocupar a tela útil inteira; mover controles e painéis para sobreposições flutuantes/recolhíveis.
+- [ ] Aplicar área de trabalho ampla também ao Editor de Mapas, com biblioteca e ferramentas recolhíveis.
+- [ ] Redimensionamento por alças em quatro lados e quatro cantos, com largura/altura independentes e opção de manter proporção.
+- [ ] Oferecer modo Repetir (Tile) ou Esticar (Stretch) por imagem/objeto, salvando a escolha no projeto.
+- [ ] Inserir cada imagem/objeto inicialmente com 1 m × 1 m, convertido pela escala da grade; permitir redimensionamento posterior livre.
+- [ ] Testar todas essas interações com mouse e toque em PC e celular.
+
+**Importante:** estes itens foram consolidados como requisitos nesta atualização; não estão implementados nem testados no navegador apenas por constarem neste documento.
