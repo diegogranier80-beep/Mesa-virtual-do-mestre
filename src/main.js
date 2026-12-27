@@ -302,7 +302,7 @@ function renderPlacedObjects(){
   dirs.forEach(dir=>{
    const h=handle('resize-handle handle-'+dir,'Arraste para redimensionar');
    h.addEventListener('pointerdown',e=>{
-    if(e.button!==0)return;e.preventDefault();e.stopPropagation();selectItem(p,el);
+    if(e.button!==0||e.shiftKey)return;e.preventDefault();e.stopPropagation();selectItem(p,el);
     const pid=e.pointerId,sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,ow=p.w,oh=p.h,rad=p.rotation*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
     h._pid=pid;
     try{h.setPointerCapture(pid);}catch{}
@@ -324,7 +324,7 @@ function renderPlacedObjects(){
   });
   const rot=handle('rotate-handle','Arraste para girar');rot.textContent='↻';
   rot.addEventListener('pointerdown',e=>{
-   if(e.button!==0)return;e.preventDefault();e.stopPropagation();selectItem(p,el);
+   if(e.button!==0||e.shiftKey)return;e.preventDefault();e.stopPropagation();selectItem(p,el);
    const rect=el.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
    const start=Math.atan2(e.clientY-cy,e.clientX-cx),initial=p.rotation;rot._pid=e.pointerId;
    try{rot.setPointerCapture(e.pointerId);}catch{}
