@@ -20,7 +20,7 @@ const state = {
   lights: store.get('mapLights', []),
   tokens: store.get('mapTokens', [])
 };
-state.tokens=state.tokens.map(t=>({...t,type:t.type||'player',onMap:t.onMap??true,ac:t.ac??10,hp:t.hp??10,maxHP:t.maxHP??10,stealth:t.stealth??true}));
+state.tokens=state.tokens.map(t=>({...t,type:t.type||'player',onMap:t.onMap??true,ac:t.ac??10,hp:t.hp??10,maxHP:t.maxHP??10,stealth:t.stealth??true,darkVision:Math.max(0,Number(t.darkVision)||0)}));
 let editorZoom=1;
 const dieTypes = [4,6,8,10,12,20,100];
 let selectedDie = 20;
@@ -199,18 +199,67 @@ function renderTokenLists(){
  $('#playerTokenList').querySelectorAll('[data-token-map]').forEach(b=>b.onclick=()=>{const t=state.tokens.find(x=>x.id===b.dataset.tokenMap);if(t){t.onMap=!t.onMap;store.set('mapTokens',state.tokens);renderTokenLists();renderMapTokens();}});
  $('#playerTokenList').querySelectorAll('[data-token-stealth]').forEach(b=>b.onclick=()=>{const t=state.tokens.find(x=>x.id===b.dataset.tokenStealth);if(t){t.stealth=!t.stealth;store.set('mapTokens',state.tokens);renderTokenLists();renderMapTokens();}});
 }
+function tokenCanSeePoint(x,y){
+ const cell=Math.max(8,Number($('#gridSize').value)||70);
+ for(const light of state.lights){
+  const radius=Math.max(1,Math.min(100,Number($('#lightRadius').value)||6))*cell;
+  if(Math.hypot(x-light.x,y-light.y)<=radius&&!state.walls.some(r=>segmentHitsRect(light.x,light.y,x,y,r)))return true;
+ }
+ for(const token of state.tokens){
+  if((token.type||'player')!=='player'||token.stealth)continue;
+  const blocks=Math.max(0,Number(token.darkVision)||0);if(!blocks)continue;
+  const tx=(Number(token.x)||0)+cell/2,ty=(Number(token.y)||0)+cell/2,radius=blocks*cell;
+  if(Math.hypot(x-tx,y-ty)<=radius&&!state.walls.some(r=>segmentHitsRect(tx,ty,x,y,r)))return true;
+ }
+ return false;
+}
 function renderMapTokens(){
  const layer=$('#tokenLayer');if(!layer)return;layer.innerHTML='';
- state.tokens.filter(t=>t.onMap&&(mapMode==='master'||!t.stealth)).forEach(t=>{
+ const cell=Math.max(8,Number($('#gridSize').value)||70);
+ state.tokens.filter(t=>t.onMap&&(mapMode==='master'||(!t.stealth&&((t.type||'player')==='player'||tokenCanSeePoint((Number(t.x)||0)+cell/2,(Number(t.y)||0)+cell/2))))).forEach(t=>{
   const wrap=document.createElement('div');wrap.className='map-token-wrap';wrap.style.left=t.x+'px';wrap.style.top=t.y+'px';
   const b=document.createElement('button');b.className='map-token'+(selectedToken===t.id?' selected':'')+(t.stealth?' token-stealth':'');b.textContent=(t.name||'?').slice(0,1).toUpperCase();b.title=(t.name||'Token')+(t.stealth?' · Furtivo':'');
   const stats=document.createElement('div');stats.className='token-map-stats';
   const acBlock=document.createElement('div');acBlock.className='token-stat-line';const acLabel=document.createElement('small');acLabel.textContent='CA '+(t.ac??10);const acTrack=document.createElement('div');acTrack.className='token-hp-track token-ac-track';const acFill=document.createElement('i');acFill.style.width=Math.min(100,Math.max(0,(Number(t.ac)||0)/30*100))+'%';acTrack.append(acFill);acBlock.append(acLabel,acTrack);
   const hpBlock=document.createElement('div');hpBlock.className='token-stat-line';const max=Math.max(1,Number(t.maxHP)||1),current=Math.max(0,Number(t.hp)||0);const hpLabel=document.createElement('small');hpLabel.textContent='PV '+current+'/'+max;const hp=document.createElement('div');hp.className='token-hp-track';const fill=document.createElement('i');fill.style.width=Math.min(100,current/max*100)+'%';hp.append(fill);hpBlock.append(hpLabel,hp);
   stats.append(acBlock,hpBlock);wrap.append(b,stats);
-  b.addEventListener('pointerdown',e=>{if(mapMode!=='player')return;e.stopPropagation();const start=mapPoint(e),origin={x:t.x,y:t.y};b.setPointerCapture(e.pointerId);const move=ev=>{const p=mapPoint(ev);t.x=Math.max(0,origin.x+p.x-start.x);t.y=Math.max(0,origin.y+p.y-start.y);wrap.style.left=t.x+'px';wrap.style.top=t.y+'px';};const end=()=>{b.removeEventListener('pointermove',move);store.set('mapTokens',state.tokens);};b.addEventListener('pointermove',move);b.addEventListener('pointerup',end,{once:true});});
+  b.addEventListener('pointerdown',e=>{if(mapMode!=='player')return;e.stopPropagation();const start=mapPoint(e),origin={x:t.x,y:t.y};b.setPointerCapture(e.pointerId);const move=ev=>{const p=mapPoint(ev);t.x=Math.max(0,origin.x+p.x-start.x);t.y=Math.max(0,origin.y+p.y-start.y);wrap.style.left=t.x+'px';wrap.style.top=t.y+'px';};const end=()=>{b.removeEventListener('pointermove',move);store.set('mapTokens',state.tokens);renderVision();renderMapTokens();};b.addEventListener('pointermove',move);b.addEventListener('pointerup',end,{once:true});});
+  b.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();showTokenContextMenu(t,e.clientX,e.clientY);});
   layer.appendChild(wrap);
  });
+}
+
+function showTokenSheet(token){
+ const old=document.querySelector('.token-sheet-dialog');old?.remove();
+ const dialog=document.createElement('dialog');dialog.className='token-sheet-dialog';
+ const name=escapeHtml(token.name||'Token sem nome');
+ const type=(token.type||'player')==='npc'?'NPC':'Jogador';
+ const vision=Number(token.darkVision)>0?`${Number(token.darkVision)} blocos`:'Não enxerga no escuro';
+ dialog.innerHTML=`<div class="token-sheet-head"><div><small>FICHA DO TOKEN</small><h2>${name}</h2></div><button type="button" class="token-sheet-close" aria-label="Fechar">×</button></div><div class="token-sheet-stats"><div><small>Categoria</small><b>${type}</b></div><div><small>Classe de Armadura</small><b>${Number(token.ac)||10}</b></div><div><small>Pontos de Vida</small><b>${Math.max(0,Number(token.hp)||0)} / ${Math.max(1,Number(token.maxHP)||1)}</b></div><div><small>Visão no escuro</small><b>${vision}</b></div><div><small>Furtividade</small><b>${token.stealth?'Ativada':'Desativada'}</b></div></div><p class="tiny muted">Esta é a ficha resumida vinculada ao Token. A ficha completa de personagem ainda será integrada.</p>`;
+ dialog.querySelector('.token-sheet-close').onclick=()=>dialog.close();
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+ document.body.appendChild(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+}
+function showTokenContextMenu(token,clientX,clientY){
+ const world=$('#mapWorld');if(!world)return;
+ world.querySelectorAll('.token-context-menu').forEach(n=>n.remove());
+ const rect=world.getBoundingClientRect(),scale=Math.max(.01,zoom/100);
+ const menu=document.createElement('div');menu.className='token-context-menu';
+ Object.assign(menu.style,{left:Math.max(4,(clientX-rect.left)/scale)+'px',top:Math.max(4,(clientY-rect.top)/scale)+'px'});
+ const add=(label,fn)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=e=>{e.stopPropagation();menu.remove();fn();};menu.appendChild(button);};
+ add('Ficha',()=>showTokenSheet(token));
+ add('Visão',()=>{
+  const current=Number(token.darkVision)>0?String(token.darkVision):'Não';
+  const answer=window.prompt('Visão no escuro em blocos. Digite um número ou “Não” para desativar:',current);
+  if(answer===null)return;
+  const value=answer.trim().toLocaleLowerCase('pt-BR');
+  if(value==='não'||value==='nao'||value==='n'||value==='')token.darkVision=0;
+  else{const parsed=Number(value);if(!Number.isFinite(parsed)||parsed<0){window.alert('Informe “Não” ou um número de blocos igual ou maior que zero.');return;}token.darkVision=Math.floor(parsed);}
+  store.set('mapTokens',state.tokens);renderVision();renderMapTokens();renderTokenLists();
+ });
+ world.appendChild(menu);
+ const close=e=>{if(!menu.contains(e.target)){menu.remove();document.removeEventListener('pointerdown',close,true);}};
+ document.addEventListener('pointerdown',close,true);
 }
 
 let copiedPlacedMapObject=null;
@@ -618,16 +667,25 @@ function renderVision(){
     const cell=Math.max(8,Number($('#gridSize').value)||70);
     const radius=Math.max(1,Math.min(100,Number($('#lightRadius').value)||6))*cell;
     ctx.globalCompositeOperation='destination-out';
-    for(const light of state.lights){
-      const minX=Math.max(0,Math.floor((light.x-radius)/cell)),maxX=Math.min(Math.ceil(w/cell),Math.ceil((light.x+radius)/cell));
-      const minY=Math.max(0,Math.floor((light.y-radius)/cell)),maxY=Math.min(Math.ceil(h/cell),Math.ceil((light.y+radius)/cell));
+    const revealCells=(cx,cy,radius)=>{
+      const minX=Math.max(0,Math.floor((cx-radius)/cell)),maxX=Math.min(Math.ceil(w/cell),Math.ceil((cx+radius)/cell));
+      const minY=Math.max(0,Math.floor((cy-radius)/cell)),maxY=Math.min(Math.ceil(h/cell),Math.ceil((cy+radius)/cell));
       for(let gy=minY;gy<maxY;gy++)for(let gx=minX;gx<maxX;gx++){
         const x=gx*cell+cell/2,y=gy*cell+cell/2;
-        if(Math.hypot(x-light.x,y-light.y)>radius)continue;
-        if(state.walls.some(r=>segmentHitsRect(light.x,light.y,x,y,r)))continue;
+        if(Math.hypot(x-cx,y-cy)>radius)continue;
+        if(state.walls.some(r=>segmentHitsRect(cx,cy,x,y,r)))continue;
         ctx.fillRect(gx*cell,gy*cell,cell,cell);
       }
+    };
+    for(const light of state.lights){
+      const radius=Math.max(1,Math.min(100,Number($('#lightRadius').value)||6))*cell;
+      revealCells(light.x,light.y,radius);
     }
+    state.tokens.forEach(token=>{
+      if((token.type||'player')!=='player'||token.stealth)return;
+      const blocks=Math.max(0,Number(token.darkVision)||0);if(!blocks)return;
+      revealCells((Number(token.x)||0)+cell/2,(Number(token.y)||0)+cell/2,blocks*cell);
+    });
     ctx.globalCompositeOperation='source-over';
   } else {
     state.walls.forEach(r=>{ctx.fillStyle='rgba(180,55,55,.22)';ctx.strokeStyle='#e46a62';ctx.lineWidth=Math.max(2,w/700);ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeRect(r.x,r.y,r.w,r.h);});
