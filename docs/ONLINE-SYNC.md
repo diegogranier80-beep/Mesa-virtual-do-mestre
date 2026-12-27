@@ -66,14 +66,3 @@ O payload pode ser comprimido no cliente (por exemplo, DEFLATE) antes do transpo
 
 ## Limites desta etapa
 Este documento define a arquitetura confirmada e a implementação futura. Não significa que o Supabase já foi criado ou conectado. O protótipo atual ainda usa armazenamento local em partes do código e não tem contas, campanhas remotas, permissões seguras ou sincronização real.
-
-
-## Preparação estrutural local (sem serviço online)
-- A tela inicial oferece Fichas, Jogador e Mestre.
-- A criação de campanha local guarda nome, tema, descrição, cargos/permissões, membros, personagens, NPCs, arquivo de mortos, mapas, eventos e metadados de sincronização.
-- Os cargos possuem identificadores e permissões estáveis: master e player.
-- Membros reservam campos de identidade de dispositivo, presença, personagem vinculado e revisão.
-- Eventos de alteração usam IDs, entidade, operação, payload e revisão-base para futura fila de sincronização.
-- A sincronização futura deve validar permissões no servidor, atribuir revisões monotônicas, reconciliar conflitos por entidade e manter registros de exclusão/expulsão.
-- Códigos de campanha e entrada entre dispositivos permanecem desativados até existir API e autenticação.
-- A ficha original ainda precisa ser incorporada como arquivo literal do projeto; a aba Fichas foi criada como destino e declara essa pendência, sem recriar a ficha.
