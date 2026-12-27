@@ -96,6 +96,7 @@ $('#app').innerHTML = `
         <label class="grid-control">Prévia <select id="visionMode"><option value="master">Mestre — mapa normal</option><option value="players">Jogadores — visão escura</option></select></label>
         <button class="btn" id="clearWalls" type="button">Limpar paredes</button>
         <button class="btn" id="clearLights" type="button">Limpar luzes</button>
+        <button class="btn" id="rulerTool" type="button" title="Medir distâncias no mapa">⌁ Régua</button><button class="btn" id="clearRuler" type="button">Limpar medição</button>
       </div>
       <div class="map-workspace" id="mapWorkspace"><aside class="asset-sidebar" id="textureSidebar"><div class="asset-head"><div><small>BIBLIOTECA</small><b>Texturas</b></div><label class="btn btn-gold asset-import">＋ Importar<input id="textureUpload" type="file" accept="image/*" multiple hidden></label></div><div class="asset-categories" id="textureCategories"></div><div class="texture-grid" id="textureGrid"></div><p class="asset-hint">Selecione uma textura para visualizar. A aplicação sobre o mapa será definida na próxima etapa do editor.</p></aside><aside class="asset-sidebar token-sidebar" id="tokenSidebar" hidden><div class="asset-head"><div><small>PERSONAGENS E CRIATURAS</small><b>Gerenciar Tokens</b></div></div><div class="token-tabs"><button class="asset-category selected" data-token-tab="players">Jogadores</button><button class="asset-category" data-token-tab="npcs">NPCs</button><button class="asset-category" data-token-tab="create">＋ Criar Tokens</button></div><section id="tokenListPanel"><div id="playerTokenList" class="player-token-list"></div></section><section id="tokenCreatePanel" hidden><form id="tokenForm" class="token-create-form"><label>Nome<input id="tokenName" maxlength="40" placeholder="Nome do personagem ou criatura" required></label><label>Tipo<select id="tokenType"><option value="player">Jogador</option><option value="npc">NPC / Criatura</option></select></label><div class="token-stat-inputs"><label>CA<input id="tokenAC" type="number" min="0" max="99" value="10"></label><label>PV atuais<input id="tokenHP" type="number" min="0" max="9999" value="10"></label><label>PV máximos<input id="tokenMaxHP" type="number" min="1" max="9999" value="10"></label></div><button class="btn btn-gold" type="submit">Criar Token</button></form></section><p class="asset-hint">Somente Tokens colocados no mapa exibem as barras de CA e PV. Esta versão ainda é local; fichas e permissões online serão integradas depois.</p></aside><div class="map-stage" id="mapStage" tabindex="0" aria-label="Área do mapa; arraste com botão direito ou botão do meio para mover">
         <div class="map-world" id="mapWorld"><div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div></div>
@@ -213,7 +214,7 @@ $('#mapUpload').onchange=e=>{
   $('#mapWorld').querySelector('.map-image').addEventListener('load',()=>{setupVisionCanvas();applyMapTransform();});
   applyMapTransform();
 };
-$('#mapClear').onclick=()=>{if(state.mapUrl)URL.revokeObjectURL(state.mapUrl);state.mapUrl=null;$('#mapUpload').value='';$('#mapWorld').innerHTML='<div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div>';zoom=100;panX=0;panY=0;applyMapTransform();};
+$('#mapClear').onclick=()=>{if(state.mapUrl)URL.revokeObjectURL(state.mapUrl);state.mapUrl=null;rulerPoints=[];rulerPreview=null;rulerDrawing=false;$('#mapUpload').value='';$('#mapWorld').innerHTML='<div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div>';zoom=100;panX=0;panY=0;applyMapTransform();};
 let zoom=100,panX=0,panY=0,drag=null;
 const stage=$('#mapStage'),world=$('#mapWorld'),zoomInput=$('#zoomValue');
 function applyMapTransform(){
@@ -234,16 +235,21 @@ stage.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom+(e.deltaY<0?1
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 
 let mapTool='pan', wallStart=null, wallPreview=null;
-const wallTool=$('#wallTool'),lightTool=$('#lightTool'),visionMode=$('#visionMode');
+let rulerPoints=[],rulerPreview=null,rulerStart=null,rulerDrawing=false;
+const wallTool=$('#wallTool'),lightTool=$('#lightTool'),rulerTool=$('#rulerTool'),visionMode=$('#visionMode');
 function setMapTool(tool){
   mapTool=mapTool===tool?'pan':tool;
   wallTool.classList.toggle('tool-active',mapTool==='wall');
   lightTool.classList.toggle('tool-active',mapTool==='light');
+  rulerTool.classList.toggle('tool-active',mapTool==='ruler');
   stage.classList.toggle('wall-cursor',mapTool==='wall');
   stage.classList.toggle('light-cursor',mapTool==='light');
+  stage.classList.toggle('ruler-cursor',mapTool==='ruler');
 }
 wallTool.onclick=()=>setMapTool('wall');
 lightTool.onclick=()=>setMapTool('light');
+rulerTool.onclick=()=>setMapTool('ruler');
+$('#clearRuler').onclick=()=>{rulerPoints=[];rulerPreview=null;rulerStart=null;rulerDrawing=false;renderRuler();};
 $('#clearWalls').onclick=()=>{state.walls=[];store.set('mapWalls',state.walls);renderVision();};
 $('#clearLights').onclick=()=>{state.lights=[];store.set('mapLights',state.lights);renderVision();};
 visionMode.onchange=renderVision;
@@ -253,7 +259,25 @@ function setupVisionCanvas(){
   if(!img||!canvas)return;
   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
   canvas.style.width=img.naturalWidth+'px';canvas.style.height=img.naturalHeight+'px';
-  renderVision();renderMapTokens();
+  setupRulerOverlay();renderVision();renderMapTokens();
+}
+function setupRulerOverlay(){
+ const img=$('#mapWorld .map-image');if(!img)return;
+ let svg=$('#rulerOverlay');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='rulerOverlay';svg.setAttribute('aria-hidden','true');$('#mapWorld').appendChild(svg);}
+ svg.setAttribute('viewBox','0 0 '+img.naturalWidth+' '+img.naturalHeight);svg.setAttribute('width',img.naturalWidth);svg.setAttribute('height',img.naturalHeight);svg.style.width=img.naturalWidth+'px';svg.style.height=img.naturalHeight+'px';renderRuler();
+}
+function renderRuler(){
+ const svg=$('#rulerOverlay');if(!svg)return;svg.innerHTML='';
+ const ns='http://www.w3.org/2000/svg',points=rulerPoints.slice();if(rulerPreview&&rulerDrawing)points.push(rulerPreview);if(points.length<2)return;
+ const cell=Math.max(1,Number($('#gridSize').value)||70),make=(tag,attrs)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));svg.appendChild(el);return el;};
+ let total=0;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],dist=Math.hypot(b.x-a.x,b.y-a.y)/cell;total+=dist;
+  make('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#f2d58e','stroke-width':Math.max(2,cell*.035),'stroke-linecap':'round'});
+  [a,b].forEach(p=>make('circle',{cx:p.x,cy:p.y,r:Math.max(3,cell*.075),fill:'#f2d58e',stroke:'#21190e','stroke-width':Math.max(1,cell*.018)}));
+  const label=make('text',{x:(a.x+b.x)/2,y:(a.y+b.y)/2-Math.max(8,cell*.12),fill:'#fff2c9','font-size':Math.max(12,cell*.17),'font-family':'Arial,sans-serif','font-weight':'700','text-anchor':'middle','paint-order':'stroke','stroke':'#17130f','stroke-width':Math.max(3,cell*.055),'stroke-linejoin':'round'});label.textContent=dist.toFixed(1)+' m';
+ }
+ if(points.length>1){const p=points[points.length-1];const label=make('text',{x:p.x+cell*.12,y:p.y+cell*.28,fill:'#f2d58e','font-size':Math.max(13,cell*.19),'font-family':'Arial,sans-serif','font-weight':'700','paint-order':'stroke','stroke':'#17130f','stroke-width':Math.max(3,cell*.06),'stroke-linejoin':'round'});label.textContent='Total: '+total.toFixed(1)+' m';}
 }
 function segmentHitsRect(x1,y1,x2,y2,r){
   let t0=0,t1=1,dx=x2-x1,dy=y2-y1;
@@ -304,19 +328,20 @@ stage.addEventListener('pointerdown',e=>{
   const p=mapPoint(e);
   if(mapTool==='wall'){wallStart=p;wallPreview={x:p.x,y:p.y,w:0,h:0};renderVision();}
   else if(mapTool==='light'){state.lights.push({x:p.x,y:p.y});store.set('mapLights',state.lights);renderVision();setMapTool('pan');}
+  else if(mapTool==='ruler'){rulerStart=rulerPoints.length?rulerPoints[rulerPoints.length-1]:p;if(!rulerPoints.length)rulerPoints.push(p);rulerPreview=p;rulerDrawing=true;renderRuler();}
 });
 stage.addEventListener('pointermove',e=>{
-  if(!wallStart)return;
-  const p=mapPoint(e),x=Math.min(wallStart.x,p.x),y=Math.min(wallStart.y,p.y);
-  wallPreview={x,y,w:Math.abs(p.x-wallStart.x),h:Math.abs(p.y-wallStart.y)};renderVision();
+  if(wallStart){const p=mapPoint(e),x=Math.min(wallStart.x,p.x),y=Math.min(wallStart.y,p.y);wallPreview={x,y,w:Math.abs(p.x-wallStart.x),h:Math.abs(p.y-wallStart.y)};renderVision();}
+  if(rulerDrawing){rulerPreview=mapPoint(e);renderRuler();}
 });
 function finishWall(){
   if(!wallStart||!wallPreview)return;
   if(wallPreview.w>3&&wallPreview.h>3){state.walls.push({...wallPreview});store.set('mapWalls',state.walls);}
   wallStart=null;wallPreview=null;renderVision();
 }
-stage.addEventListener('pointerup',finishWall);
-stage.addEventListener('pointercancel',finishWall);
+function finishRuler(e){if(!rulerDrawing)return;const p=mapPoint(e);if(!rulerPoints.length)rulerPoints.push(rulerStart||p);if(Math.hypot(p.x-rulerPoints[rulerPoints.length-1].x,p.y-rulerPoints[rulerPoints.length-1].y)>1)rulerPoints.push(p);rulerDrawing=false;rulerPreview=null;rulerStart=null;renderRuler();}
+stage.addEventListener('pointerup',e=>{finishWall();finishRuler(e);});
+stage.addEventListener('pointercancel',e=>{finishWall();finishRuler(e);});
 stage.addEventListener('pointerdown',e=>{
   if(e.button!==1&&e.button!==2)return;
   drag={x:e.clientX,y:e.clientY,px:panX,py:panY};stage.setPointerCapture(e.pointerId);
