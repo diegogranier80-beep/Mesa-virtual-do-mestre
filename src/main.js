@@ -81,7 +81,7 @@ $('#app').innerHTML = `
     <section class="view" id="criar-mapa">
       <div class="eyebrow">OFICINA DE CENÁRIOS</div><h1>Criação de mapas</h1><p class="muted">Editor independente da transmissão, com menu de ferramentas, categorias, biblioteca e área de trabalho.</p>
       <div class="map-editor-shell">
-        <aside class="map-editor-menu"><div class="editor-menu-title">ESPAÇO DE TRABALHO</div><button class="editor-menu-item active" data-create-panel="mapa-editor">▧ <span>Editor do mapa</span></button><button class="editor-menu-item" data-create-panel="objetos-editor">▦ <span>Criador de objetos</span></button><div class="editor-menu-divider"></div><div class="editor-menu-title">CATEGORIAS</div><div id="objectCategoryMenu" class="object-category-menu"></div><p class="editor-menu-note">Somente chãos têm exemplos iniciais. As demais categorias começam vazias.</p></aside>
+        <aside class="map-editor-menu"><div class="editor-menu-title">ESPAÇO DE TRABALHO</div><button class="editor-menu-item active" data-create-panel="mapa-editor">▧ <span>Editor do mapa</span></button><button class="editor-menu-item" data-create-panel="objetos-editor">▦ <span>Criador de objetos</span></button><div class="editor-menu-divider"></div><div class="editor-menu-title">CATEGORIAS</div><div id="objectCategoryMenu" class="object-category-menu"></div><p class="editor-menu-note">Biblioteca inicial com materiais prontos. Use o Criador de objetos para adicionar suas próprias imagens.</p></aside>
         <section class="map-editor-main">
           <div class="map-editor-panel active" id="mapa-editor"><div class="editor-toolbar"><button class="btn" id="exitEditorFullscreen" type="button">↙ Sair da tela cheia</button><button class="btn" id="toggleObjectLibrary" type="button">☷ Biblioteca</button><label class="btn btn-gold file-label">＋ Imagem-base<input id="createMapUpload" type="file" accept="image/*" hidden></label><button class="btn" id="createMapClear">Limpar área</button><label class="grid-control">Grade <input id="createGridSize" type="number" min="0" max="1000" value="70"></label><label class="grid-control">Encaixe <select id="objectSnap"><option value="locked">Travado</option><option value="free">Livre</option></select></label><button class="btn" id="createMapSave">Salvar projeto</button><button class="btn btn-gold" id="sendMapToSession">Abrir na transmissão</button><span id="createMapStatus" class="editor-status">Salvo neste dispositivo</span></div>
             <div class="editor-canvas-layout"><aside class="editor-object-library"><div class="asset-head"><div><small>BIBLIOTECA</small><b id="objectLibraryTitle">Chão</b></div></div><div id="objectLibraryList" class="object-library-list"></div><p class="asset-hint">Arraste um item para a área de trabalho. Ele começa em 1 quadrado.</p></aside><div class="create-map-stage" id="createMapStage"><div class="create-map-world grid-on" id="createMapWorld"><div class="map-empty"><span>▧</span><b>Área de criação vazia</b><small>Carregue uma imagem-base ou arraste itens da biblioteca.</small></div></div></div></div>
@@ -108,9 +108,79 @@ $('#app').innerHTML = `
 <footer> MESA VIRTUAL DO MESTRE <span>•</span> PROJETO EM DESENVOLVIMENTO </footer>`;
 
 const textureCategories=['Chão','Paredes','Portas','Objetos','Iluminação','Decoração','Natureza','Outros'];
-const builtInTextures=[['Pedra antiga','Chão','stone'],['Lajes de mármore','Chão','marble'],['Tábuas de madeira','Chão','wood'],['Terra batida','Chão','earth']];
-if(!state.mapObjects.length){
- state.mapObjects=builtInTextures.map((t,i)=>({id:'floor-'+i,name:t[0],category:t[1],kind:t[2],width:1,height:1,hitbox:null}));
+function builtinImage(kind,bg,mid,detail){
+ const patterns={
+  stone:'<path d="M0 62H256M0 128H256M0 194H256M64 0V62M190 62V128M88 128V194M170 194V256" stroke="'+detail+'" stroke-width="5" opacity=".55"/>',
+  marble:'<path d="M-20 40C50 10 70 100 140 55S220 35 280 5M-20 170C50 120 95 220 160 160S230 145 280 120" fill="none" stroke="'+detail+'" stroke-width="5" opacity=".5"/>',
+  wood:'<path d="M0 64H256M0 128H256M0 192H256M30 0V64M210 64V128M80 128V192M180 192V256" stroke="'+detail+'" stroke-width="4" opacity=".55"/><path d="M15 30h35m75 65h55m-110 65h60m70 65h35" stroke="'+detail+'" opacity=".35" stroke-width="3"/>',
+  earth:'<g fill="'+detail+'" opacity=".55"><circle cx="30" cy="42" r="5"/><circle cx="100" cy="90" r="7"/><circle cx="205" cy="55" r="4"/><circle cx="65" cy="190" r="6"/><circle cx="175" cy="210" r="7"/><circle cx="230" cy="150" r="5"/></g>',
+  brick:'<path d="M0 64H256M0 128H256M0 192H256M64 0V64M190 64V128M64 128V192M190 192V256" stroke="'+detail+'" stroke-width="6"/>',
+  wallwood:'<path d="M35 0V256M90 0V256M145 0V256M200 0V256" stroke="'+detail+'" stroke-width="7"/><path d="M0 40H256M0 215H256" stroke="'+detail+'" stroke-width="10"/>'
+ };
+ const isTexture=['stone','marble','wood','earth','brick','wallwood'].includes(kind);
+ let art='';
+ if(isTexture) art=patterns[kind]||'';
+ else if(kind==='door') art='<rect x="57" y="24" width="142" height="208" rx="8" fill="'+mid+'" stroke="'+detail+'" stroke-width="10"/><path d="M75 42h106v172H75z" fill="none" stroke="'+bg+'" stroke-width="5"/><circle cx="170" cy="130" r="8" fill="#e8c66f"/>';
+ else if(kind==='gate') art='<path d="M45 220V70Q128 -5 211 70V220" fill="none" stroke="'+detail+'" stroke-width="18"/><path d="M70 220V85M105 220V55M150 220V55M185 220V85" stroke="'+mid+'" stroke-width="13"/>';
+ else if(kind==='table') art='<rect x="35" y="45" width="186" height="166" rx="20" fill="'+mid+'" stroke="'+detail+'" stroke-width="12"/><path d="M55 65h146v126H55z" fill="none" stroke="'+bg+'" stroke-width="5"/>';
+ else if(kind==='barrel') art='<ellipse cx="128" cy="55" rx="68" ry="28" fill="'+mid+'" stroke="'+detail+'" stroke-width="9"/><path d="M60 55Q40 128 60 201Q128 238 196 201Q216 128 196 55" fill="'+mid+'" stroke="'+detail+'" stroke-width="10"/><path d="M54 95H202M52 166H204" stroke="'+detail+'" stroke-width="12"/>';
+ else if(kind==='chest') art='<rect x="42" y="83" width="172" height="116" rx="12" fill="'+mid+'" stroke="'+detail+'" stroke-width="12"/><path d="M42 112Q128 8 214 112" fill="'+mid+'" stroke="'+detail+'" stroke-width="12"/><rect x="113" y="116" width="30" height="42" rx="5" fill="#d8b65f"/>';
+ else if(kind==='bed') art='<rect x="38" y="28" width="180" height="200" rx="18" fill="'+mid+'" stroke="'+detail+'" stroke-width="10"/><rect x="52" y="42" width="152" height="60" rx="12" fill="'+bg+'"/><path d="M52 112H204V210H52z" fill="'+mid+'" stroke="'+detail+'" stroke-width="5"/>';
+ else if(kind==='torch'||kind==='candle'||kind==='lantern'||kind==='brazier') art='<circle cx="128" cy="128" r="92" fill="'+mid+'" opacity=".22"/><path d="M128 45C80 90 111 105 128 125C151 97 171 83 128 45Z" fill="#ffd56e" stroke="#fff0b0" stroke-width="7"/><path d="M105 135h46l-10 76h-26z" fill="'+detail+'" stroke="'+bg+'" stroke-width="5"/>';
+ else if(kind==='tree'||kind==='bush'||kind==='mushroom'||kind==='flower') art='<circle cx="128" cy="128" r="82" fill="'+mid+'" stroke="'+detail+'" stroke-width="9"/><circle cx="88" cy="92" r="38" fill="'+bg+'" opacity=".55"/><circle cx="162" cy="150" r="44" fill="'+detail+'" opacity=".35"/><circle cx="145" cy="92" r="22" fill="'+bg+'" opacity=".45"/>';
+ else if(kind==='rock'||kind==='statue'||kind==='column'||kind==='stairs') art='<path d="M45 190L58 105L105 52L175 62L215 130L194 202L112 220Z" fill="'+mid+'" stroke="'+detail+'" stroke-width="12"/><path d="M75 150L125 85L175 150" fill="none" stroke="'+bg+'" stroke-width="8" opacity=".6"/>';
+ else art='<circle cx="128" cy="128" r="86" fill="'+mid+'" stroke="'+detail+'" stroke-width="12"/><path d="M128 55V201M55 128H201" stroke="'+bg+'" stroke-width="12" stroke-linecap="round"/>';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" rx="'+(isTexture?0:24)+'" fill="'+bg+'"/>'+art+(isTexture?'':'<circle cx="128" cy="128" r="116" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="4"/>')+'</svg>';
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+const starterCatalog=[
+ ['floor-stone','Pedra antiga','Chão','stone','#514b42','#81786b','#302c27','repeat'],
+ ['floor-marble','Lajes de mármore','Chão','marble','#aaa397','#ddd4c3','#6e685f','repeat'],
+ ['floor-wood','Tábuas de madeira','Chão','wood','#67472e','#9a7046','#3a281d','repeat'],
+ ['floor-earth','Terra batida','Chão','earth','#59452f','#806341','#302619','repeat'],
+ ['floor-grass','Grama','Chão','tree','#35452d','#61764a','#202b1c','repeat'],
+ ['floor-sand','Areia','Chão','earth','#a58b5d','#c5aa74','#76603d','repeat'],
+ ['wall-stone','Parede de pedra','Paredes','stone','#555047','#827866','#292620','repeat'],
+ ['wall-brick','Parede de tijolos','Paredes','brick','#704b3c','#a16c53','#3b2922','repeat'],
+ ['wall-wood','Parede de madeira','Paredes','wallwood','#68482f','#a4774c','#33251b','repeat'],
+ ['wall-cave','Rocha de caverna','Paredes','rock','#45413a','#777064','#25231f','stretch'],
+ ['door-wood','Porta de madeira','Portas','door','#49301f','#8a603a','#241910','stretch'],
+ ['door-iron','Porta de ferro','Portas','door','#34383b','#737a7e','#171a1c','stretch'],
+ ['door-gate','Portão de masmorra','Portas','gate','#34302a','#82745c','#171411','stretch'],
+ ['door-secret','Porta secreta','Portas','door','#51412e','#92744a','#2c2117','stretch'],
+ ['object-table','Mesa de madeira','Objetos','table','#3d2b20','#94663d','#211710','stretch'],
+ ['object-barrel','Barril','Objetos','barrel','#49301e','#95633a','#21150e','stretch'],
+ ['object-chest','Baú','Objetos','chest','#49301e','#a16a36','#21150e','stretch'],
+ ['object-bed','Cama','Objetos','bed','#3e3029','#9b7660','#211a16','stretch'],
+ ['light-torch','Tocha acesa','Iluminação','torch','#4b2d16','#d28a2f','#21150b','stretch'],
+ ['light-candle','Vela','Iluminação','candle','#6b573c','#ead9a7','#302417','stretch'],
+ ['light-brazier','Braseiro','Iluminação','brazier','#46362a','#ba7130','#21170f','stretch'],
+ ['light-lantern','Lanterna','Iluminação','lantern','#4b3a22','#d6a34a','#21180e','stretch'],
+ ['decor-statue','Estátua','Decoração','statue','#575149','#aaa397','#302c27','stretch'],
+ ['decor-column','Coluna','Decoração','column','#776e5f','#c1b59e','#3b352c','stretch'],
+ ['decor-rug','Tapete','Decoração','table','#4b2523','#9a5140','#241313','stretch'],
+ ['decor-skull','Crânio','Decoração','rock','#a59b82','#e1d7bd','#514936','stretch'],
+ ['nature-tree','Árvore','Natureza','tree','#243a25','#527744','#142016','stretch'],
+ ['nature-bush','Arbusto','Natureza','bush','#30442a','#6b8542','#192319','stretch'],
+ ['nature-rock','Rocha','Natureza','rock','#4c4942','#858075','#292722','stretch'],
+ ['nature-flower','Flores','Natureza','flower','#4b3c35','#c58b8d','#261e1b','stretch'],
+ ['other-stairs','Escada de pedra','Outros','stairs','#514a40','#928675','#2c2924','stretch'],
+ ['other-portal','Portal mágico','Outros','gate','#2e2442','#8c6cc5','#171022','stretch'],
+ ['other-trap','Armadilha','Outros','column','#493b2c','#a27d4b','#211a12','stretch'],
+ ['other-bridge','Ponte de madeira','Outros','wood','#49301e','#95663d','#21150e','repeat']
+];
+function seedStarterCatalog(){
+ const existing=new Map(state.mapObjects.map(o=>[o.id,o]));
+ for(const item of starterCatalog){
+  const [id,name,category,kind,bg,mid,detail,imageMode]=item;
+  const asset={id,name,category,kind,image:builtinImage(kind,bg,mid,detail),imageMode,moveStep:1,width:category==='Paredes'?3:1,height:category==='Paredes'?1:1,hitbox:category==='Paredes'?{x:0,y:0,w:100,h:100}:null,builtin:true};
+  if(existing.has(id)) Object.assign(existing.get(id),asset);
+  else state.mapObjects.push(asset);
+ }
+ // Upgrade the four original floor examples in place without duplicating them.
+ const legacy=state.mapObjects.filter(o=>/^floor-[0-3]$/.test(o.id));
+ const replacements=starterCatalog.slice(0,4);
+ legacy.forEach((o,i)=>{if(replacements[i]){const a=replacements[i];Object.assign(o,{name:a[1],category:a[2],kind:a[3],image:builtinImage(a[3],a[4],a[5],a[6]),imageMode:a[7],moveStep:1,width:1,height:1,builtin:true});}});
  store.set('mapObjects',state.mapObjects);
 }
 let activeTextureCategory='Chão',selectedTexture=null,customTextures=[],mapMode='master',selectedToken=null,activeTokenTab='players';
@@ -145,13 +215,13 @@ function renderMapTokens(){
 const objectCategories=['Chão','Paredes','Portas','Objetos','Iluminação','Decoração','Natureza','Outros'];
 function readImageData(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});}
 function renderObjectCategories(){
- $('#objectCategoryMenu').innerHTML=objectCategories.map(c=>'<button class="object-category-button '+(c===activeTextureCategory?'active':'')+'" data-object-category="'+c+'">'+c+'</button>').join('');
+ $('#objectCategoryMenu').innerHTML=objectCategories.map(c=>'<button class="object-category-button '+(c===activeTextureCategory?'active':'')+'" data-object-category="'+c+'"><span>'+c+'</span><small>'+state.mapObjects.filter(o=>o.category===c).length+'</small></button>').join('');
  $('#objectCategoryMenu').querySelectorAll('[data-object-category]').forEach(b=>b.onclick=()=>{activeTextureCategory=b.dataset.objectCategory;renderObjectCategories();renderObjectLibrary();});
 }
 function renderObjectLibrary(){
  const items=state.mapObjects.filter(o=>o.category===activeTextureCategory);
  $('#objectLibraryTitle').textContent=activeTextureCategory;
- $('#objectLibraryList').innerHTML=items.length?items.map(o=>'<button class="object-library-card" draggable="true" data-object-id="'+o.id+'"><span class="object-library-thumb '+(o.kind?'texture-'+o.kind:'')+'" '+(o.image?'style="background-image:url('+o.image+')"':'')+'></span><span>'+escapeHtml(o.name)+'</span></button>').join(''):'<p class="empty-line">Nenhum item criado nesta categoria.</p>';
+ $('#objectLibraryList').innerHTML=items.length?items.map(o=>'<button class="object-library-card" draggable="true" data-object-id="'+o.id+'"><span class="object-library-thumb '+(o.kind?'texture-'+o.kind:'')+'" '+(o.image?'style="background-image:url(\''+o.image+'\');background-size:'+(o.imageMode==='repeat'?'cover':'cover')+'"':'')+'></span><span>'+escapeHtml(o.name)+'</span></button>').join(''):'<p class="empty-line">Nenhum item criado nesta categoria.</p>';
  $('#objectLibraryList').querySelectorAll('[data-object-id]').forEach(b=>b.addEventListener('dragstart',e=>e.dataTransfer.setData('text/object-id',b.dataset.objectId)));
 }
 function renderCreatedObjects(){
