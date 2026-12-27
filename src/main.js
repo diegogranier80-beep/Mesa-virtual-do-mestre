@@ -97,7 +97,7 @@ $('#app').innerHTML = `
     </section>
     <section class="view" id="mapa">
       <div class="eyebrow">MESA VIRTUAL</div><h1>Mapa</h1>
-      <div class="panel map-tools map-toolbar"><button class="btn" id="exitMapFullscreen" type="button">↙ Sair da tela cheia</button><div class="mode-switch"><button class="btn tool-active" id="editorMode">Visão do Mestre</button><button class="btn" id="playerMode">Prévia do jogador</button></div><span class="map-online-status" id="mapOnlineStatus">Offline · conexão online não configurada</span><span class="toolbar-sep"></span><label class="btn btn-gold file-label">Carregar imagem<input id="mapUpload" type="file" accept="image/*" hidden /></label><button class="btn" id="mapClear">Fechar mapa</button><span class="toolbar-sep"></span><button class="btn" id="zoomOut">−</button><input id="zoomValue" class="zoom-value" type="number" min="10" max="1000" step="1" value="100" aria-label="Zoom em porcentagem" /><span class="muted">%</span><button class="btn" id="zoomIn">+</button><button class="btn" id="zoomStep10">+10</button><button class="btn" id="zoomStep50">+50</button><button class="btn" id="zoomReset">100%</button><label class="grid-control">Grade <input id="gridSize" type="number" min="0" max="1000" step="1" value="70" /><small>px por quadrado · 0 desativa</small></label><label class="grid-control">Opacidade <input id="gridOpacity" type="range" min="0" max="100" value="35" /></label><label class="grid-control">Cor <input id="gridColor" type="color" value="#ffffff" /></label><span class="toolbar-sep"></span><button class="btn" id="wallTool" type="button">▱ Parede antiga</button><button class="btn" id="lightTool" type="button">✦ Colocar luz</button><label class="grid-control">Alcance da luz <input id="lightRadius" type="number" min="1" max="100" value="6" /> m</label><label class="grid-control">Prévia <select id="visionMode"><option value="master">Mestre — mapa normal</option><option value="players">Jogadores — visão escura</option></select></label><button class="btn" id="clearWalls">Limpar paredes antigas</button><button class="btn" id="clearLights">Limpar luzes</button><button class="btn" id="rulerTool">⌁ Régua</button><button class="btn" id="clearRuler">Limpar medição</button></div>
+      <div class="panel map-tools map-toolbar"><button class="btn" id="exitMapFullscreen" type="button">↙ Sair da tela cheia</button><div class="mode-switch"><button class="btn tool-active" id="editorMode">Visão do Mestre</button><button class="btn" id="playerMode">Prévia do jogador</button></div><span class="map-online-status" id="mapOnlineStatus">Offline · conexão online não configurada</span><span class="toolbar-sep"></span><label class="btn btn-gold file-label">Carregar imagem<input id="mapUpload" type="file" accept="image/*" hidden /></label><button class="btn" id="mapClear">Fechar mapa</button><span class="toolbar-sep"></span><button class="btn" id="zoomOut">−</button><input id="zoomValue" class="zoom-value" type="number" min="10" max="1000" step="1" value="100" aria-label="Zoom em porcentagem" /><span class="muted">%</span><button class="btn" id="zoomIn">+</button><button class="btn" id="zoomStep10">+10</button><button class="btn" id="zoomStep50">+50</button><button class="btn" id="zoomReset">100%</button><label class="grid-control">Grade <input id="gridSize" type="number" min="0" max="1000" step="1" value="70" /><small>px por quadrado · 0 desativa</small></label><label class="grid-control">Opacidade <input id="gridOpacity" type="range" min="0" max="100" value="35" /></label><label class="grid-control">Cor <input id="gridColor" type="color" value="#ffffff" /></label><span class="toolbar-sep"></span><button class="btn" id="wallTool" type="button">▱ Parede antiga</button><button class="btn" id="lightTool" type="button">✦ Colocar luz</button><label class="grid-control">Alcance da luz <input id="lightRadius" type="number" min="1" max="100" value="6" /> m</label><label class="grid-control">Prévia <select id="visionMode"><option value="master">Mestre — mapa normal</option><option value="players">Jogadores — visão escura</option></select></label><button class="btn" id="clearWalls">Limpar paredes antigas</button><button class="btn" id="clearLights">Limpar luzes</button><span class="toolbar-sep"></span><span class="grid-control">Áreas temporárias</span><button class="btn" id="areaCircleTool" type="button">◯ Circular</button><button class="btn" id="areaConeTool" type="button">△ Cone</button><button class="btn" id="areaLineTool" type="button">／ Reta</button></div>
       <div class="map-workspace transmission-workspace"><aside class="asset-sidebar token-sidebar" id="tokenSidebar"><div class="asset-head"><div><small>PAINEL DO MESTRE</small><b>Personagens e criaturas</b></div></div><div class="token-tabs"><button class="asset-category selected" data-token-tab="players">Jogadores</button><button class="asset-category" data-token-tab="npcs">NPCs</button></div><section id="tokenListPanel"><div id="playerTokenList" class="player-token-list"></div></section><p class="asset-hint">A criação de personagens e Tokens vinculados será integrada à ficha original. Os registros antigos permanecem locais por enquanto.</p></aside><button class="map-panel-toggle" id="toggleTokenPanel" type="button" aria-label="Mostrar ou ocultar painel de Tokens">☷ Tokens</button><div class="map-stage" id="mapStage" tabindex="0" aria-label="Área de transmissão do mapa; arraste com botão direito ou botão do meio para mover"><div class="map-world" id="mapWorld"><div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Abra um mapa preparado na aba Criação de mapas.</small></div></div></div></div>
     </section>
 
@@ -643,25 +643,28 @@ $('#zoomStep10').onclick=()=>setZoom(zoom+10);$('#zoomStep50').onclick=()=>setZo
 $('#zoomReset').onclick=()=>{panX=0;panY=0;setZoom(100);};
 zoomInput.onchange=()=>setZoom(zoomInput.value);
 ['gridSize','gridOpacity','gridColor'].forEach(id=>$('#'+id).addEventListener('input',()=>{applyMapTransform();renderVision();}));
-stage.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom+(e.deltaY<0?10:-10));},{passive:false});
+stage.addEventListener('wheel',e=>{e.preventDefault();if(mapMode==='master')setZoom(zoom+(e.deltaY<0?10:-10));},{passive:false});
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 
 let mapTool='pan', wallStart=null, wallPreview=null;
-let rulerPoints=[],rulerPreview=null,rulerStart=null,rulerDrawing=false;
-const wallTool=$('#wallTool'),lightTool=$('#lightTool'),rulerTool=$('#rulerTool'),visionMode=$('#visionMode');
+let rulerPreview=null,rulerStart=null,rulerDrawing=false;
+const wallTool=$('#wallTool'),lightTool=$('#lightTool'),circleTool=$('#areaCircleTool'),coneTool=$('#areaConeTool'),lineTool=$('#areaLineTool'),visionMode=$('#visionMode');
 function setMapTool(tool){
   mapTool=mapTool===tool?'pan':tool;
   wallTool.classList.toggle('tool-active',mapTool==='wall');
   lightTool.classList.toggle('tool-active',mapTool==='light');
-  rulerTool.classList.toggle('tool-active',mapTool==='ruler');
+  circleTool.classList.toggle('tool-active',mapTool==='circle');
+  coneTool.classList.toggle('tool-active',mapTool==='cone');
+  lineTool.classList.toggle('tool-active',mapTool==='line');
   stage.classList.toggle('wall-cursor',mapTool==='wall');
   stage.classList.toggle('light-cursor',mapTool==='light');
-  stage.classList.toggle('ruler-cursor',mapTool==='ruler');
+  stage.classList.toggle('ruler-cursor',['circle','cone','line'].includes(mapTool));
 }
 wallTool.onclick=()=>setMapTool('wall');
 lightTool.onclick=()=>setMapTool('light');
-rulerTool.onclick=()=>setMapTool('ruler');
-$('#clearRuler').onclick=()=>{rulerPoints=[];rulerPreview=null;rulerStart=null;rulerDrawing=false;renderRuler();};
+circleTool.onclick=()=>setMapTool('circle');
+coneTool.onclick=()=>setMapTool('cone');
+lineTool.onclick=()=>setMapTool('line');
 $('#clearWalls').onclick=()=>{state.walls=[];store.set('mapWalls',state.walls);renderVision();};
 $('#clearLights').onclick=()=>{state.lights=[];store.set('mapLights',state.lights);renderVision();};
 visionMode.onchange=renderVision;
@@ -680,16 +683,26 @@ function setupRulerOverlay(){
 }
 function renderRuler(){
  const svg=$('#rulerOverlay');if(!svg)return;svg.innerHTML='';
- const ns='http://www.w3.org/2000/svg',points=rulerPoints.slice();if(rulerPreview&&rulerDrawing)points.push(rulerPreview);if(points.length<2)return;
- const cell=Math.max(1,Number($('#gridSize').value)||70),make=(tag,attrs)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));svg.appendChild(el);return el;};
- let total=0;
- for(let i=1;i<points.length;i++){
-  const a=points[i-1],b=points[i],dist=Math.hypot(b.x-a.x,b.y-a.y)/cell;total+=dist;
-  make('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#f2d58e','stroke-width':Math.max(2,cell*.035),'stroke-linecap':'round'});
-  [a,b].forEach(p=>make('circle',{cx:p.x,cy:p.y,r:Math.max(3,cell*.075),fill:'#f2d58e',stroke:'#21190e','stroke-width':Math.max(1,cell*.018)}));
-  const label=make('text',{x:(a.x+b.x)/2,y:(a.y+b.y)/2-Math.max(8,cell*.12),fill:'#fff2c9','font-size':Math.max(12,cell*.17),'font-family':'Arial,sans-serif','font-weight':'700','text-anchor':'middle','paint-order':'stroke','stroke':'#17130f','stroke-width':Math.max(3,cell*.055),'stroke-linejoin':'round'});label.textContent=dist.toFixed(1)+' m';
+ if(!rulerDrawing||!rulerStart||!rulerPreview)return;
+ const ns='http://www.w3.org/2000/svg',a=rulerStart,b=rulerPreview,cell=Math.max(1,Number($('#gridSize').value)||70);
+ const make=(tag,attrs)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));svg.appendChild(el);return el;};
+ const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy),angle=Math.atan2(dy,dx),label=(dist/cell).toFixed(1)+' m';
+ const common={fill:'rgba(217,185,110,.22)',stroke:'#f2d58e','stroke-width':Math.max(2,cell*.035),'stroke-linejoin':'round'};
+ if(mapTool==='circle'){
+  make('circle',{cx:a.x,cy:a.y,r:dist,...common});
+ }else if(mapTool==='cone'){
+  const spread=Math.PI/6,reach=dist;
+  const p1={x:a.x+Math.cos(angle-spread)*reach,y:a.y+Math.sin(angle-spread)*reach};
+  const p2={x:a.x+Math.cos(angle+spread)*reach,y:a.y+Math.sin(angle+spread)*reach};
+  make('path',{d:'M '+a.x+' '+a.y+' L '+p1.x+' '+p1.y+' A '+reach+' '+reach+' 0 0 1 '+p2.x+' '+p2.y+' Z',...common});
+ }else{
+  make('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#f2d58e','stroke-width':Math.max(3,cell*.045),'stroke-linecap':'round'});
+  make('circle',{cx:b.x,cy:b.y,r:Math.max(3,cell*.075),fill:'#f2d58e',stroke:'#21190e','stroke-width':2});
  }
- if(points.length>1){const p=points[points.length-1];const label=make('text',{x:p.x+cell*.12,y:p.y+cell*.28,fill:'#f2d58e','font-size':Math.max(13,cell*.19),'font-family':'Arial,sans-serif','font-weight':'700','paint-order':'stroke','stroke':'#17130f','stroke-width':Math.max(3,cell*.06),'stroke-linejoin':'round'});label.textContent='Total: '+total.toFixed(1)+' m';}
+ make('circle',{cx:a.x,cy:a.y,r:Math.max(4,cell*.08),fill:'#f2d58e',stroke:'#21190e','stroke-width':2});
+ const tx=(a.x+b.x)/2,ty=(a.y+b.y)/2-Math.max(10,cell*.14);
+ const text=make('text',{x:tx,y:ty,fill:'#fff2c9','font-size':Math.max(13,cell*.18),'font-family':'Arial,sans-serif','font-weight':'700','text-anchor':'middle','paint-order':'stroke','stroke':'#17130f','stroke-width':Math.max(3,cell*.06),'stroke-linejoin':'round'});
+ text.textContent=label;
 }
 function segmentHitsRect(x1,y1,x2,y2,r){
   let t0=0,t1=1,dx=x2-x1,dy=y2-y1;
@@ -749,7 +762,7 @@ stage.addEventListener('pointerdown',e=>{
   const p=mapPoint(e);
   if(mapTool==='wall'){wallStart=p;wallPreview={x:p.x,y:p.y,w:0,h:0};renderVision();}
   else if(mapTool==='light'){state.lights.push({x:p.x,y:p.y});store.set('mapLights',state.lights);renderVision();setMapTool('pan');}
-  else if(mapTool==='ruler'){rulerStart=rulerPoints.length?rulerPoints[rulerPoints.length-1]:p;if(!rulerPoints.length)rulerPoints.push(p);rulerPreview=p;rulerDrawing=true;renderRuler();}
+  else if(['circle','cone','line'].includes(mapTool)){rulerStart=p;rulerPreview=p;rulerDrawing=true;renderRuler();}
 });
 stage.addEventListener('pointermove',e=>{
   if(wallStart){const p=mapPoint(e),x=Math.min(wallStart.x,p.x),y=Math.min(wallStart.y,p.y);wallPreview={x,y,w:Math.abs(p.x-wallStart.x),h:Math.abs(p.y-wallStart.y)};renderVision();}
@@ -760,19 +773,19 @@ function finishWall(){
   if(wallPreview.w>3&&wallPreview.h>3){state.walls.push({...wallPreview});store.set('mapWalls',state.walls);}
   wallStart=null;wallPreview=null;renderVision();
 }
-function finishRuler(e){if(!rulerDrawing)return;const p=mapPoint(e);if(!rulerPoints.length)rulerPoints.push(rulerStart||p);if(Math.hypot(p.x-rulerPoints[rulerPoints.length-1].x,p.y-rulerPoints[rulerPoints.length-1].y)>1)rulerPoints.push(p);rulerDrawing=false;rulerPreview=null;rulerStart=null;renderRuler();}
-stage.addEventListener('pointerup',e=>{finishWall();finishRuler(e);});
+function finishRuler(){if(!rulerDrawing)return;rulerDrawing=false;rulerPreview=null;rulerStart=null;renderRuler();}
+stage.addEventListener('pointerup',e=>{finishWall();finishRuler();});
 stage.addEventListener('pointercancel',e=>{finishWall();finishRuler(e);});
 stage.addEventListener('pointerdown',e=>{
   const panButton=e.button===1||e.button===2;
   const blankLeft=e.button===0&&mapTool==='pan'&&!e.target.closest('.map-token,button,input,select,label');
-  if(!panButton&&!blankLeft)return;
+  if(mapMode!=='master'||(!panButton&&!blankLeft))return;
   e.preventDefault();
   drag={x:e.clientX,y:e.clientY,px:panX,py:panY,pointerId:e.pointerId};
   try{stage.setPointerCapture(e.pointerId);}catch{}
 });
 stage.addEventListener('pointermove',e=>{
-  if(!drag||drag.pointerId!==e.pointerId)return;
+  if(!drag||drag.pointerId!==e.pointerId||mapMode!=='master')return;
   panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;applyMapTransform();
 });
 const stopMapPan=e=>{if(!drag||(e.pointerId!==undefined&&drag.pointerId!==e.pointerId))return;drag=null;};
