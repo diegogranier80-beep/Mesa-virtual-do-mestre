@@ -465,7 +465,6 @@ function navigate(id) {
   document.body.classList.toggle('map-fullscreen',id==='mapa');
   document.body.classList.toggle('editor-fullscreen',id==='criar-mapa');
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(document.body.classList.contains('map-fullscreen')||document.body.classList.contains('editor-fullscreen')))navigate('inicio');});
 document.querySelectorAll('.nav[data-target]').forEach(v=>v.classList.toggle('active',v.dataset.target===id));
   document.querySelectorAll('.quick').forEach(v=>v.classList.toggle('active',v.dataset.go===id));
 }
