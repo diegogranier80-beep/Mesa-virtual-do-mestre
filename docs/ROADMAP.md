@@ -27,9 +27,9 @@
 - [ ] Calculadora acessível em todas as telas.
 
 ## Fase 4 — áudio e transmissão
-- [x] Protótipo de biblioteca de áudio local por categorias, com importação de arquivos do Mestre.
+- [x] Console de áudio local com cenas, camadas de música/ambiente/efeitos, intensidade, estados de exploração/combate/vitória e importação de arquivos próprios.
 - [ ] Persistir arquivos de áudio no Storage e transmitir playback sincronizado por sala.
-- [ ] Camadas de ambiente, música e efeitos independentes; volume por jogador.
+- [ ] Camadas de ambiente, música e efeitos sincronizadas entre participantes; volume individual por jogador.
 - [ ] Integração opcional com fontes externas sem copiar conteúdo protegido.
 - [ ] Transmissão de múltiplas telas com uma fonte principal e fontes secundárias.
 
