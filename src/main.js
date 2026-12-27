@@ -37,11 +37,8 @@ $('#app').innerHTML = `
   <aside class="sidebar">
     <div class="side-label">SUA MESA</div>
     <button class="nav active" data-target="inicio">⌂ <span>Visão geral</span></button>
-    <button class="nav" data-target="dados">⚄ <span>Rolagem de dados</span></button>
-    <button class="nav" data-target="combate">⚔ <span>Combate e iniciativa</span></button>
     <button class="nav" data-target="criar-mapa">▧ <span>Criação de mapas</span></button>
     <button class="nav" data-target="mapa">◉ <span>Mapa</span></button>
-    <button class="nav" data-target="notas">▤ <span>Notas do Mestre</span></button>
     <div class="side-label tools-label">FICHA ORIGINAL</div>
     <a class="nav legacy-link" href="/legacy/Ficha-DnD-original.html" target="_blank" rel="noopener">▣ <span>Abrir fichas D&D</span> ↗</a>
     <div class="side-foot">D&D 5ª edição · 2024<br><span>Ambiente local</span></div>
@@ -57,29 +54,14 @@ $('#app').innerHTML = `
       </div>
       <div class="section-head"><div><div class="eyebrow">ATALHOS</div><h2>Ferramentas da mesa</h2></div></div>
       <div class="quick-grid">
-        <button class="quick" data-go="dados"><span class="quick-icon">⚄</span><b>Rolar dados</b><small>Do d4 ao d100</small></button>
-        <button class="quick" data-go="combate"><span class="quick-icon">⚔</span><b>Iniciativa</b><small>Ordem de combate</small></button>
         <button class="quick" data-go="criar-mapa"><span class="quick-icon">▧</span><b>Criar mapa</b><small>Editor e biblioteca</small></button><button class="quick" data-go="mapa"><span class="quick-icon">◉</span><b>Mapa</b><small>Mapa da sessão</small></button>
-        <button class="quick" data-go="notas"><span class="quick-icon">▤</span><b>Anotações</b><small>Seus registros</small></button>
       </div>
       <div class="notice"><b>Sobre esta versão</b><p>Este painel já funciona localmente no navegador. Para jogadores entrarem de outros dispositivos, compartilhar dados ao vivo e transmitir tela, ainda será necessário configurar o servidor online.</p></div>
     </section>
 
-    <section class="view" id="dados">
-      <div class="eyebrow">FERRAMENTAS</div><h1>Rolagem de dados</h1><p class="muted">Selecione o dado e a quantidade. Você pode combinar vários dados do mesmo tipo.</p>
-      <div class="panel dice-panel"><div class="dice-select" id="diceSelect"></div>
-        <div class="quantity"><button id="minus">−</button><strong id="qty">1</strong><button id="plus">+</button><span>quantidade de dados</span></div>
-        <div class="roll-summary" id="rollSummary">1d20</div><button class="btn btn-gold roll-button" id="rollBtn">Rolar dados</button>
-        <div class="result" id="diceResult"><span>—</span><small>O resultado aparecerá aqui</small></div>
-      </div>
-      <div class="panel"><div class="section-head"><h2>Histórico de rolagens</h2><button class="text-btn" id="clearHistory">Limpar</button></div><div id="historyList" class="history-list"></div></div>
-    </section>
+    
 
-    <section class="view" id="combate">
-      <div class="eyebrow">ENCONTROS</div><h1>Combate e iniciativa</h1><p class="muted">Organize a ordem dos turnos e acompanhe os participantes.</p>
-      <div class="panel"><h2>Adicionar participante</h2><form id="initiativeForm" class="inline-form"><input id="participantName" placeholder="Nome do personagem ou criatura" required /><input id="participantInit" type="number" placeholder="Iniciativa" required /><button class="btn btn-gold">Adicionar</button></form><div id="initiativeList" class="initiative-list"></div><div class="actions"><button class="btn" id="sortInit">Ordenar por iniciativa</button><button class="btn btn-danger" id="clearInit">Limpar lista</button></div></div>
-      <div class="panel"><h2>Encontros preparados</h2><form id="encounterForm" class="inline-form"><input id="encounterName" placeholder="Nome do encontro" required /><button class="btn btn-gold">Criar encontro</button></form><div id="encounterList" class="encounter-list"></div></div>
-    </section>
+    
 
     <section class="view" id="criar-mapa">
       <div class="eyebrow">OFICINA DE CENÁRIOS</div><h1>Criação de mapas</h1><p class="muted">Editor independente da transmissão, com menu de ferramentas, categorias, biblioteca e área de trabalho.</p>
@@ -102,10 +84,7 @@ $('#app').innerHTML = `
       <div class="map-workspace transmission-workspace"><aside class="asset-sidebar token-sidebar" id="tokenSidebar"><div class="asset-head"><div><small>PARTICIPANTES</small><b>Lista da mesa</b></div></div><div class="token-tabs"><button class="asset-category selected" data-token-tab="players">Jogadores</button><button class="asset-category" data-token-tab="npcs">NPCs</button></div><section id="tokenListPanel"><div id="playerTokenList" class="player-token-list"></div></section></aside><button class="map-panel-toggle" id="toggleTokenPanel" type="button">☷ Participantes</button><button class="map-sheet-toggle" id="toggleCharacterPanel" type="button">▤ Ficha</button><div class="map-stage" id="mapStage" tabindex="0" aria-label="Mapa da mesa"><div class="map-world" id="mapWorld"><div class="map-empty map-empty-select"><span>▧</span><b>Nenhum mapa selecionado</b><small>Clique aqui para escolher um mapa.</small><button class="btn btn-gold" id="chooseMapButton" type="button">Escolher mapa</button></div></div><div class="map-initiative-strip" id="mapInitiativeStrip" aria-live="polite"></div><div class="table-dice-tray" id="tableDiceTray" aria-live="polite"><div class="table-dice-model" id="tableDiceModel">d20</div><div class="table-dice-info"><b id="tableDiceTitle">Selecione um Token</b><small id="tableDiceDetail">As rolagens aparecerão aqui na mesa.</small></div><button class="table-dice-close" id="tableDiceClose" type="button">×</button></div></div><aside class="character-sidebar" id="characterSidebar"><div class="character-sidebar-head"><small>FICHA COMPLETA</small><b id="characterSidebarTitle">Ficha original</b></div><div id="characterSheetContent" class="character-sheet-content"></div></aside>
     </section>
 
-    <section class="view" id="notas">
-      <div class="eyebrow">SEGREDOS E REGISTROS</div><h1>Notas do Mestre</h1><p class="muted">Anotações salvas automaticamente neste navegador.</p>
-      <div class="panel notes-panel"><div class="notes-head"><b>Diário da campanha</b><span id="saveStatus">Salvo localmente</span></div><textarea id="notes" placeholder="Escreva aqui pistas, NPCs, segredos, acontecimentos e ideias para a próxima sessão..."></textarea></div>
-    </section>
+    
   </section>
 </main>
 <footer> MESA VIRTUAL DO MESTRE <span>•</span> PROJETO EM DESENVOLVIMENTO </footer>`;
