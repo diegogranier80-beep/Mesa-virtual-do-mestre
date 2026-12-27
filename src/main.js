@@ -96,7 +96,7 @@ $('#app').innerHTML = `
         <button class="btn" id="clearWalls" type="button">Limpar paredes</button>
         <button class="btn" id="clearLights" type="button">Limpar luzes</button>
       </div>
-      <div class="map-workspace" id="mapWorkspace"><aside class="asset-sidebar" id="textureSidebar"><div class="asset-head"><div><small>BIBLIOTECA</small><b>Texturas</b></div><label class="btn btn-gold asset-import">＋ Importar<input id="textureUpload" type="file" accept="image/*" multiple hidden></label></div><div class="asset-categories" id="textureCategories"></div><div class="texture-grid" id="textureGrid"></div><p class="asset-hint">Selecione uma textura para visualizar. A aplicação sobre o mapa será definida na próxima etapa do editor.</p></aside><aside class="asset-sidebar token-sidebar" id="tokenSidebar" hidden><div class="asset-head"><div><small>MODO DE JOGADOR</small><b>Tokens visíveis</b></div></div><form id="tokenForm" class="token-form"><input id="tokenName" maxlength="32" placeholder="Nome do personagem" required><button class="btn btn-gold">＋ Criar</button></form><div id="playerTokenList" class="player-token-list"></div><p class="asset-hint">Prévia local: Tokens furtivos não aparecem. Permissões reais dependem da futura sala online.</p></aside><div class="map-stage" id="mapStage" tabindex="0" aria-label="Área do mapa; arraste com botão direito ou botão do meio para mover">
+      <div class="map-workspace" id="mapWorkspace"><aside class="asset-sidebar" id="textureSidebar"><div class="asset-head"><div><small>BIBLIOTECA</small><b>Texturas</b></div><label class="btn btn-gold asset-import">＋ Importar<input id="textureUpload" type="file" accept="image/*" multiple hidden></label></div><div class="asset-categories" id="textureCategories"></div><div class="texture-grid" id="textureGrid"></div><p class="asset-hint">Selecione uma textura para visualizar. A aplicação sobre o mapa será definida na próxima etapa do editor.</p></aside><aside class="asset-sidebar token-sidebar" id="tokenSidebar" hidden><div class="asset-head"><div><small>PERSONAGENS E CRIATURAS</small><b>Gerenciar Tokens</b></div></div><div class="token-tabs"><button class="asset-category selected" data-token-tab="players">Jogadores</button><button class="asset-category" data-token-tab="npcs">NPCs</button><button class="asset-category" data-token-tab="create">＋ Criar Tokens</button></div><section id="tokenListPanel"><div id="playerTokenList" class="player-token-list"></div></section><section id="tokenCreatePanel" hidden><form id="tokenForm" class="token-create-form"><label>Nome<input id="tokenName" maxlength="40" placeholder="Nome do personagem ou criatura" required></label><label>Tipo<select id="tokenType"><option value="player">Jogador</option><option value="npc">NPC / Criatura</option></select></label><div class="token-stat-inputs"><label>CA<input id="tokenAC" type="number" min="0" max="99" value="10"></label><label>PV atuais<input id="tokenHP" type="number" min="0" max="9999" value="10"></label><label>PV máximos<input id="tokenMaxHP" type="number" min="1" max="9999" value="10"></label></div><button class="btn btn-gold" type="submit">Criar Token</button></form></section><p class="asset-hint">Somente Tokens colocados no mapa exibem as barras de CA e PV. Esta versão ainda é local; fichas e permissões online serão integradas depois.</p></aside><div class="map-stage" id="mapStage" tabindex="0" aria-label="Área do mapa; arraste com botão direito ou botão do meio para mover">
         <div class="map-world" id="mapWorld"><div class="map-empty"><span>▧</span><b>Nenhum mapa carregado</b><small>Selecione uma imagem do seu dispositivo.</small></div></div>
       </div></div>
       <p class="tiny muted">Zoom de 10% a 1000%, com ajustes de 10%, 50% ou valor manual. Arraste com o botão direito/do meio para mover o mapa. A grade pode ser redimensionada livremente; valores maiores criam menos quadrados. Os controles de câmera estão preparados para sincronização com jogadores quando a transmissão online for implementada.</p>
@@ -116,7 +116,7 @@ const builtInTextures=[
 ['Tijolos','Paredes','brick'],['Pedra escura','Paredes','darkstone'],['Porta de madeira','Portas','door'],['Portão de ferro','Portas','iron'],
 ['Barril','Objetos','barrel'],['Mesa','Objetos','table'],['Tapete','Decoração','rug'],['Cristal mágico','Iluminação','crystal'],
 ['Grama','Natureza','grass'],['Areia','Natureza','sand'],['Água','Natureza','water'],['Textura personalizada','Outros','custom']];
-let activeTextureCategory='Todas',selectedTexture=null,customTextures=[],mapMode='editor',selectedToken=null;
+let activeTextureCategory='Todas',selectedTexture=null,customTextures=[],mapMode='editor',selectedToken=null,activeTokenTab='players';
 function renderTextures(){
  const all=builtInTextures.map((t,i)=>({id:'builtin-'+i,name:t[0],category:t[1],kind:t[2]})).concat(customTextures);
  $('#textureCategories').innerHTML=textureCategories.map(c=>'<button class="asset-category '+(c===activeTextureCategory?'selected':'')+'" data-texture-category="'+c+'">'+c+'</button>').join('');
@@ -127,19 +127,32 @@ function renderTextures(){
 }
 function setMapMode(mode){
  mapMode=mode;$('#editorMode').classList.toggle('tool-active',mode==='editor');$('#playerMode').classList.toggle('tool-active',mode==='player');
- $('#textureSidebar').hidden=mode!=='editor';$('#tokenSidebar').hidden=mode!=='player';renderPlayerTokens();renderVision();
+ $('#textureSidebar').hidden=mode!=='editor';$('#tokenSidebar').hidden=mode!=='player';renderTokenLists();renderVision();
 }
 $('#editorMode').onclick=()=>setMapMode('editor');$('#playerMode').onclick=()=>setMapMode('player');
 $('#textureUpload').onchange=e=>{Array.from(e.target.files||[]).forEach(file=>{if(file.type.startsWith('image/'))customTextures.push({id:'custom-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:file.name.replace(/\.[^.]+$/,''),category:'Outros',kind:'custom',url:URL.createObjectURL(file)});});activeTextureCategory='Outros';renderTextures();e.target.value='';};
-$('#tokenForm').onsubmit=e=>{e.preventDefault();const name=$('#tokenName').value.trim();if(!name)return;state.tokens.push({id:'token-'+Date.now(),name,x:120+state.tokens.length*24,y:120+state.tokens.length*24,stealth:false});store.set('mapTokens',state.tokens);$('#tokenName').value='';renderPlayerTokens();renderMapTokens();};
-function renderPlayerTokens(){
- const visible=state.tokens.filter(t=>!t.stealth);
- $('#playerTokenList').innerHTML=visible.length?visible.map(t=>'<button class="player-token '+(selectedToken===t.id?'selected':'')+'" data-token-select="'+t.id+'"><span class="token-avatar">'+escapeHtml(t.name.slice(0,1).toUpperCase())+'</span><span>'+escapeHtml(t.name)+'</span></button>').join(''):'<p class="empty-line">Nenhum Token público criado.</p>';
- $('#playerTokenList').querySelectorAll('[data-token-select]').forEach(b=>b.onclick=()=>{selectedToken=b.dataset.tokenSelect;renderPlayerTokens();});
+document.querySelectorAll('[data-token-tab]').forEach(b=>b.onclick=()=>{activeTokenTab=b.dataset.tokenTab;renderTokenLists();});
+$('#tokenForm').onsubmit=e=>{e.preventDefault();const name=$('#tokenName').value.trim();if(!name)return;const maxHP=Math.max(1,Number($('#tokenMaxHP').value)||1);const hp=Math.min(maxHP,Math.max(0,Number($('#tokenHP').value)||0));state.tokens.push({id:'token-'+Date.now(),name,type:$('#tokenType').value,ac:Math.max(0,Number($('#tokenAC').value)||0),hp,maxHP,x:120+state.tokens.length*24,y:120+state.tokens.length*24,stealth:false,onMap:false});store.set('mapTokens',state.tokens);$('#tokenName').value='';activeTokenTab='players';renderTokenLists();renderMapTokens();});
+function renderTokenLists(){
+ document.querySelectorAll('[data-token-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.tokenTab===activeTokenTab));
+ $('#tokenListPanel').hidden=activeTokenTab==='create';$('#tokenCreatePanel').hidden=activeTokenTab!=='create';
+ const list=state.tokens.filter(t=>(t.type||'player')===(activeTokenTab==='npcs'?'npc':'player'));
+ $('#playerTokenList').innerHTML=list.length?list.map(t=>'<div class="token-list-row"><button class="player-token '+(selectedToken===t.id?'selected':'')+'" data-token-select="'+t.id+'"><span class="token-avatar">'+escapeHtml(t.name.slice(0,1).toUpperCase())+'</span><span>'+escapeHtml(t.name)+'</span></button><button class="btn token-map-toggle" data-token-map="'+t.id+'">'+(t.onMap?'Retirar':'Colocar no mapa')+'</button></div>').join(''):'<p class="empty-line">Nenhum Token nesta categoria.</p>';
+ $('#playerTokenList').querySelectorAll('[data-token-select]').forEach(b=>b.onclick=()=>{selectedToken=b.dataset.tokenSelect;renderTokenLists();});
+ $('#playerTokenList').querySelectorAll('[data-token-map]').forEach(b=>b.onclick=()=>{const t=state.tokens.find(x=>x.id===b.dataset.tokenMap);if(t){t.onMap=!t.onMap;store.set('mapTokens',state.tokens);renderTokenLists();renderMapTokens();}});
 }
 function renderMapTokens(){
  const layer=$('#tokenLayer');if(!layer)return;layer.innerHTML='';
- state.tokens.filter(t=>!t.stealth).forEach(t=>{const b=document.createElement('button');b.className='map-token'+(selectedToken===t.id?' selected':'');b.style.left=t.x+'px';b.style.top=t.y+'px';b.textContent=t.name.slice(0,1).toUpperCase();b.title=t.name;b.addEventListener('pointerdown',e=>{if(mapMode!=='player')return;e.stopPropagation();selectedToken=t.id;const start=mapPoint(e),origin={x:t.x,y:t.y};b.setPointerCapture(e.pointerId);const move=ev=>{const p=mapPoint(ev);t.x=Math.max(0,origin.x+p.x-start.x);t.y=Math.max(0,origin.y+p.y-start.y);b.style.left=t.x+'px';b.style.top=t.y+'px';};const end=()=>{b.removeEventListener('pointermove',move);store.set('mapTokens',state.tokens);renderPlayerTokens();};b.addEventListener('pointermove',move);b.addEventListener('pointerup',end,{once:true});});layer.appendChild(b);});
+ state.tokens.filter(t=>t.onMap&&!t.stealth).forEach(t=>{
+  const wrap=document.createElement('div');wrap.className='map-token-wrap';wrap.style.left=t.x+'px';wrap.style.top=t.y+'px';
+  const b=document.createElement('button');b.className='map-token'+(selectedToken===t.id?' selected':'');b.textContent=t.name.slice(0,1).toUpperCase();b.title=t.name;
+  const stats=document.createElement('div');stats.className='token-map-stats';
+  const ac=document.createElement('span');ac.className='token-ac';ac.textContent='CA '+(t.ac??10);
+  const hp=document.createElement('div');hp.className='token-hp-track';const fill=document.createElement('i');const max=Math.max(1,Number(t.maxHP)||1),current=Math.max(0,Number(t.hp)||0);fill.style.width=Math.min(100,current/max*100)+'%';hp.append(fill);const hpLabel=document.createElement('small');hpLabel.textContent='PV '+current+'/'+max;
+  stats.append(ac,hp,hpLabel);wrap.append(b,stats);
+  b.addEventListener('pointerdown',e=>{if(mapMode!=='player')return;e.stopPropagation();selectedToken=t.id;const start=mapPoint(e),origin={x:t.x,y:t.y};b.setPointerCapture(e.pointerId);const move=ev=>{const p=mapPoint(ev);t.x=Math.max(0,origin.x+p.x-start.x);t.y=Math.max(0,origin.y+p.y-start.y);wrap.style.left=t.x+'px';wrap.style.top=t.y+'px';};const end=()=>{b.removeEventListener('pointermove',move);store.set('mapTokens',state.tokens);renderTokenLists();};b.addEventListener('pointermove',move);b.addEventListener('pointerup',end,{once:true});});
+  layer.appendChild(wrap);
+ });
 }
 function navigate(id) {
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));
@@ -310,6 +323,6 @@ stage.addEventListener('pointerdown',e=>{
 stage.addEventListener('pointermove',e=>{if(!drag)return;panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;applyMapTransform();});
 stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
 applyMapTransform();
-renderTextures();renderPlayerTokens();
+renderTextures();renderTokenLists();
 renderDice();renderHistory();renderInitiative();renderEncounters();
 initExtras();
