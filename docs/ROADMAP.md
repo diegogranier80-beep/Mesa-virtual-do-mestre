@@ -11,7 +11,7 @@ O escopo completo e as regras consolidadas estão em [REQUIREMENTS.md](./REQUIRE
 - [~] Registros antigos sem estado de furtividade passam a iniciar ocultos; criação de Tokens novos aguarda o fluxo integrado de personagem/ficha.
 - [x] Colocar gerenciamento dos registros de Tokens no painel do Mestre, separado da prévia do jogador.
 - [ ] Corrigir e testar a régua em PC e celular.
-- [~] Formulário de objeto já armazena retângulo de hitbox de parede em percentuais; editor visual por arrasto e integração com iluminação/visão ainda pendentes.
+- [~] O Criador de Objetos já permite selecionar um retângulo de hitbox por arrasto e salvar percentuais; conectar essas hitboxes ao cálculo de visão/iluminação ainda está pendente.
 - [ ] Testes visuais e funcionais do protótipo em navegadores desktop e móveis.
 
 ## Fase 1 — estrutura de criação e mapa
@@ -62,10 +62,10 @@ O escopo completo e as regras consolidadas estão em [REQUIREMENTS.md](./REQUIRE
 - A navegação agora separa **Criação de mapas** de **Transmissão do mapa**.
 - A criação tem menu lateral, Editor do Mapa, Criador de Objetos, categorias e biblioteca.
 - Imagens são importadas ao criar um objeto; as categorias não relacionadas a chão começam vazias.
-- Itens podem ser arrastados da biblioteca para a área de criação e movidos; há um controle simples de redimensionamento por diálogo.
+- Itens podem ser arrastados da biblioteca para a área de criação e movidos; itens podem ser redimensionados pela alça do navegador; posições e dimensões são persistidas localmente.
 - A imagem-base e os dados dos itens/posições são guardados no armazenamento local do navegador.
 - A ação de abrir na transmissão carrega a imagem-base, mas ainda não compõe os objetos posicionados no mapa final.
-- A ficha original não foi alterada. O formulário de Token independente foi retirado da interface; a integração de personagem/ficha ainda precisa ser implementada.
+- A ficha original não foi alterada. O formulário de Token independente foi retirado da interface; a integração de personagem/ficha ainda precisa ser implementada. Registros antigos sem campo de furtividade são migrados como furtivos; o Mestre pode revelar/ocultar no painel.
 - O painel do Mestre mostra registros furtivos e permite revelar/ocultar; registros legados sem propriedade de furtividade passam a ser furtivos por padrão. A prévia do jogador filtra esses registros.
 - **Validação realizada:** sintaxe de `src/main.js` validada. **Não realizado:** teste visual/funcional em navegador, mobile, persistência com arquivos grandes ou transmissão online.
 
