@@ -1,40 +1,68 @@
-# Ficha online/offline — arquitetura de sincronização
+# Ficha e campanhas online — arquitetura de sincronização
 
-## Objetivo
-A ficha original continua sendo a interface de personagem. A mesa online passa a ser a fonte compartilhada dos dados da campanha, sem exigir que o jogador esteja conectado no momento em que o Mestre faz uma alteração.
+## Decisão de armazenamento
+O armazenamento persistente será exclusivamente online. O navegador/PC/celular funciona como cliente; não deve manter saves permanentes locais. Cada campanha é um save independente na nuvem.
+
+A aplicação atual ainda é um protótipo Vite que usa `localStorage` em partes do código. Portanto, a regra cloud-only é o comportamento-alvo da arquitetura, não uma funcionalidade já ativa. A migração deve importar os dados existentes uma única vez, confirmar que foram gravados na nuvem e só então desativar/remover a persistência local. Nunca apagar os dados locais antes da confirmação.
 
 ## Comportamento esperado
-1. Cada ficha tem um identificador estável, campanha, proprietário e número de revisão.
-2. A ficha guarda uma cópia local no dispositivo (IndexedDB), para abrir mesmo sem internet.
-3. Toda edição local entra numa fila de operações pendentes (outbox), com ID único, ficha, revisão-base, data e campos alterados.
-4. Ao recuperar conexão, o cliente autentica, baixa a revisão remota mais recente e envia as operações locais permitidas.
-5. Se o Mestre editar a ficha enquanto o jogador estiver offline, a revisão remota mais nova é baixada ao abrir/reconectar. A interface original recebe o JSON atualizado e redesenha os campos.
-6. Alterações do Mestre têm prioridade sobre alterações concorrentes do jogador nos mesmos campos, mas alterações em campos diferentes podem ser mescladas. O sistema deve mostrar conflito em vez de apagar silenciosamente dados.
-7. A sincronização usa confirmação do servidor; nunca mostrar “sincronizado” antes de receber sucesso.
+1. Mestre cria uma campanha/sala; ela recebe um identificador e convite/código de acesso.
+2. A campanha tem um espaço online independente com mapas/projetos, fichas de jogadores, fichas de NPCs, Tokens, configurações, notas e demais dados pertencentes àquela campanha.
+3. Jogadores entram na campanha e acessam apenas os dados autorizados. A ficha do jogador fica vinculada à campanha.
+4. Jogador pode editar a própria ficha quando conectado. Mestre pode consultar e editar qualquer ficha da própria campanha mesmo quando o jogador estiver offline.
+5. Alterações confirmadas pelo servidor são transmitidas aos clientes autorizados em tempo real. A interface nunca deve indicar sucesso/sincronização antes da confirmação.
+6. Se houver desconexão durante uma edição, não declarar a alteração salva. Como o armazenamento persistente é cloud-only, rascunhos em memória podem existir apenas enquanto a página estiver aberta; não criar uma fila local permanente.
+7. Preferência de compartilhamento do jogador: todas as campanhas, campanha específica, campanhas selecionadas ou nenhuma campanha. 'Nenhuma' significa manter a ficha como save privado na nuvem, sem compartilhamento com salas; não significa salvar localmente.
+8. O payload da ficha é normalizado em JSON e comprimido para transferência pela Web. O payload contém dados, não credenciais, identidade ou autorização. O envio normal é automático; copiar/colar código pode existir como mecanismo de exportação/importação, não como login.
+9. O Mestre pode associar a ficha/registro do personagem ao Token. Nome, CA e PV do Token devem vir da ficha; alterações em uma ponta atualizam a outra conforme permissões e regras de conflito.
+
+## Versionamento temporário de 24 horas
+- Cada salvamento confirmado grava a nova versão atual e preserva a versão que acabou de ser substituída como snapshot temporário.
+- O snapshot anterior expira 24 horas depois da substituição.
+- Uma rotina agendada no servidor apaga snapshots expirados, sem depender de alguém abrir o aplicativo.
+- Se o salvamento novo falhar, a versão anterior permanece como versão atual e não começa a contagem de expiração.
+- Snapshots temporários de diferentes salvamentos podem coexistir durante suas respectivas janelas de 24 horas. Não existe histórico permanente.
+- A mesma política se aplica a fichas, mapas/projetos e demais dados persistentes da campanha.
+- Arquivos temporários órfãos no Storage só podem ser apagados após verificar que nenhuma versão atual ou snapshot ainda válido os referencia.
+- A rotina de limpeza deve ser idempotente, registrar falhas operacionais sem guardar conteúdo antigo indefinidamente e poder ser executada novamente com segurança.
 
 ## Modelo de dados proposto (Supabase)
-- campaigns: id, name, owner_id, invite_code, created_at
-- campaign_members: campaign_id, user_id, role, joined_at
-- characters: id, campaign_id, owner_id, name, portrait_url, sheet_json, revision, updated_by, updated_at
-- character_change_log: id, character_id, revision, actor_id, patch_json, created_at
-- notes: id, campaign_id, owner_id, visibility, content, updated_at
-- roll_events: id, campaign_id, actor_id, character_id, formula, breakdown_json, total, visibility, created_at
-- audio_assets: id, campaign_id, owner_id, title, category, storage_path, license_note, created_at
+- `campaigns`: id, name, owner_id, invite_code_hash, created_at, updated_at.
+- `campaign_members`: campaign_id, user_id, role, joined_at, sharing_scope.
+- `characters`: id, campaign_id (nullable para save privado), owner_id, name, portrait_path, sheet_json, revision, updated_by, updated_at.
+- `character_snapshots`: id, character_id, revision, snapshot_json, expires_at, created_at.
+- `map_projects`: id, campaign_id, name, project_json, revision, updated_by, updated_at.
+- `map_snapshots`: id, map_project_id, revision, snapshot_json, expires_at, created_at.
+- `campaign_assets`: id, campaign_id, asset_type, storage_path, metadata_json, updated_at.
+- `notes`: id, campaign_id, owner_id, visibility, content, updated_at.
+- `roll_events`: id, campaign_id, actor_id, character_id, formula, breakdown_json, total, visibility, created_at.
 
-## Segurança
-- Mestre (owner da campanha): pode ler e alterar qualquer ficha da campanha.
-- Jogador: pode ler dados públicos da campanha e alterar apenas a ficha que possui; campos como PV atuais podem ter política específica definida pelo Mestre.
-- Notas secretas e rolagens ocultas não são entregues ao cliente do jogador.
-- Aplicar permissões no Postgres com RLS; esconder controles na interface não é segurança.
-- Código de convite deve ser aleatório, expirável e resgatado por função segura; não usar apenas um código previsível como autorização.
+O payload pode ser comprimido no cliente (por exemplo, DEFLATE) antes do transporte e descomprimido no servidor/cliente. O banco deve armazenar dados estruturados pesquisáveis; usar Storage para imagens e arquivos binários, não guardar imagens grandes como texto/base64 no JSON.
 
-## Integração da ficha legada
-O arquivo `legacy/Ficha-DnD-original.html` permanece preservado. A integração deve ser feita por um adaptador:
-- exportar estado da ficha para JSON normalizado;
-- importar JSON remoto sem recriar a ficha do zero;
-- mapear os campos legados para IDs estáveis;
-- manter compatibilidade com o salvamento local antigo durante migração;
-- testar importação/exportação com cópias antes de alterar o arquivo original.
+## Segurança e permissões
+- Mestre (owner da campanha): pode ler e alterar os dados da própria campanha, inclusive fichas de jogadores offline.
+- Jogador: pode ler dados públicos da campanha e alterar apenas a própria ficha e campos liberados pelo Mestre.
+- Fichas privadas sem campanha só são acessíveis ao proprietário.
+- NPCs, notas secretas, rolagens ocultas e dados de jogadores não autorizados não são enviados ao cliente do jogador.
+- Aplicar Row Level Security (RLS) em todas as tabelas expostas. Operações privilegiadas e resgate de convite devem ocorrer por função segura no servidor.
+- Convite da campanha é separado do payload comprimido. O payload nunca substitui autenticação/autorização.
+- Não colocar chave service-role no frontend. Apenas chave pública/anon no cliente, com RLS correta.
+- Resolver conflitos por revisão e campos alterados. Alterações do Mestre têm prioridade somente quando houver regra explícita; não sobrescrever silenciosamente mudanças concorrentes.
 
-## Limites desta entrega
-Este documento define o comportamento e o modelo; ainda não configura um projeto Supabase, autenticação, RLS ou sincronização real. A biblioteca de áudio atual reproduz arquivos importados no dispositivo do Mestre, mas ainda não transmite esses sons aos jogadores.
+## Integração da ficha original
+- Preservar o HTML original enviado pelo usuário, sem redesenhar ou alterar sua aparência.
+- Integrar por adaptador: exportar estado da ficha para JSON normalizado, importar JSON remoto e atualizar a interface original.
+- Mapear campos legados para identificadores estáveis; começar por nome, atributos, PV atuais/máximos, CA, perícias, proficiências, inventário e demais campos disponíveis.
+- O Mestre abre a ficha pela campanha e pode editá-la mesmo com o jogador offline.
+- Testar importação/exportação em cópias antes de alterar o arquivo original.
+- O código/payload compacto não deve ser tratado como uma conta nem como senha.
+
+## Serviço de nuvem e limites
+- Supabase é a opção inicial a avaliar por oferecer PostgreSQL, Storage, Realtime e autenticação.
+- O cenário inicial previsto é aproximadamente 9 participantes e 4 sessões por mês, com dados de ficha predominantemente textuais.
+- O plano gratuito pode ser usado como protótipo, sujeito a limites, pausas por inatividade, tráfego, espaço, conexões e mudanças de preço. Mapas e imagens podem consumir mais armazenamento/tráfego que texto.
+- Ainda é necessário criar o projeto Supabase, configurar URL/chave pública, autenticação, schema, políticas RLS, Storage, Realtime e tarefa agendada para exclusão após 24 horas.
+- Sem essas configurações, a sincronização real não funciona. Não simular upload ou conexão.
+
+## Limites desta etapa
+Este documento define a arquitetura confirmada e a implementação futura. Não significa que o Supabase já foi criado ou conectado. O protótipo atual ainda usa armazenamento local em partes do código e não tem contas, campanhas remotas, permissões seguras ou sincronização real.
