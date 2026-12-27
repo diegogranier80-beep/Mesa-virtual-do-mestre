@@ -267,3 +267,16 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .create-map-stage.editor-panning *{user-select:none}
 .editor-toolbar #editorZoomReset{min-width:54px;font-variant-numeric:tabular-nums}
 @media(max-width:650px){.editor-toolbar .editor-status{flex-basis:100%}}
+
+/* Menu contextual e ferramentas de transformação dos itens do mapa */
+.object-context-menu{position:absolute;z-index:1000;min-width:150px;padding:5px;background:#191511;border:1px solid #9b7c4c;border-radius:6px;box-shadow:0 8px 24px #000b;display:flex;flex-direction:column;gap:3px}
+.object-context-menu[hidden]{display:none}
+.object-context-menu button{padding:9px 12px;text-align:left;border:0;border-radius:4px;background:transparent;color:#eee4d2;font-size:12px;cursor:pointer}
+.object-context-menu button:hover{background:#392d1c;color:#f4d58f}
+.placed-object .resize-handle{display:none}
+.placed-object.selected[data-edit-mode="resize"] .resize-handle{display:block}
+.placed-object.selected .resize-handle{display:block}
+.placed-object:not(.selected) .resize-handle{display:none}
+.rotate-handle{position:absolute;z-index:12;left:calc(50% - 7px);top:-27px;width:14px;height:14px;border:2px solid #21180e;border-radius:50%;background:#f0d18d;cursor:grab;touch-action:none}
+.placed-object:not(.selected) .rotate-handle{display:none}
+.placed-object{transform-origin:center center}
