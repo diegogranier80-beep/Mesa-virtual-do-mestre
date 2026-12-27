@@ -334,3 +334,14 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .placed-object.selected{outline:1px solid #f0d18d}
 .placed-object{cursor:grab}
 .placed-object.is-dragging{cursor:grabbing}
+
+
+/* Seleção opcional de hitbox diretamente sobre a prévia da textura */
+.object-hitbox-tools{display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid var(--line);border-radius:5px;background:#17130f}
+.object-hitbox-tools>b{font-size:9px;letter-spacing:.14em;color:var(--gold)}
+.hitbox-actions{display:flex;gap:8px;flex-wrap:wrap}
+.hitbox-actions .btn{padding:7px 10px;font-size:11px}
+.hitbox-actions .btn:disabled{opacity:.4;cursor:not-allowed}
+.object-image-preview.hitbox-editing{cursor:crosshair;touch-action:none}
+.object-image-preview .object-hitbox-rect{position:absolute;z-index:4;display:block;border:2px solid #e0bd76;background:#e0bd7630;pointer-events:none;box-shadow:0 0 0 1px #17130f}
+.object-image-preview .object-hitbox-rect[hidden]{display:none}
