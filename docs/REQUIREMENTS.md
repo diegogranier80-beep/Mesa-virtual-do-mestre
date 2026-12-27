@@ -263,3 +263,22 @@ A imagem enviada pelo usuário representa a direção visual/funcional aproximad
 - Manter a mesma hierarquia de informação no PC e no celular, adaptando a disposição sem remover funções.
 - A tela do jogador e a do Mestre são visões com permissões diferentes da mesma campanha; não são apenas o mesmo painel com elementos escondidos no CSS.
 - Esta seção registra o conceito visual aprovado pelo usuário. A implementação ainda depende da integração real de fichas, Tokens, iniciativa e permissões online.
+
+
+## 16. Iniciativa imediata e escolha de mapa vazio (27/12/2026)
+
+### Iniciativa
+- A iniciativa deve aparecer claramente na interface da Mesa, na faixa/painel de iniciativa já definido.
+- Sempre que o Mestre definir, alterar ou reorganizar a iniciativa, a ordem exibida deve ser atualizada imediatamente na interface, sem exigir recarregar a página ou reabrir o painel.
+- A atualização deve ser sincronizada imediatamente com os participantes autorizados da campanha; a faixa do jogador também deve refletir a ordem atual permitida.
+- Destacar visualmente quem está primeiro para agir e manter a ordem dos demais participantes visível.
+- A interface deve distinguir a atualização visual imediata da confirmação de salvamento no servidor; em caso de falha de rede, informar que a alteração não foi salva/sincronizada.
+
+### Escolher mapa quando não houver mapa aberto
+- Quando a campanha estiver sem mapa carregado, a área central do mapa deve continuar apresentando uma área vazia clicável.
+- Ao Mestre clicar nessa área vazia, abrir a janela/painel **“Escolher mapa”**.
+- A janela deve listar todos os mapas/projetos de mapa que o próprio Mestre criou e que estejam disponíveis na nuvem para aquela campanha/conta.
+- O Mestre escolhe um mapa da lista para carregá-lo na área central da Mesa.
+- Não abrir o seletor quando já houver mapa carregado apenas por clicar em uma área vazia do cenário; esse comportamento é específico do estado sem mapa.
+- No celular, o seletor deve se adaptar à tela (painel ou modal de fácil toque) e, após escolher, retornar à visualização ampla do mapa.
+- A lista deve respeitar permissões: apresentar apenas mapas que o Mestre pode acessar; jogadores não recebem controles de escolha/gerenciamento de mapas do Mestre.
