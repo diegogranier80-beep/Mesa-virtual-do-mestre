@@ -350,3 +350,19 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .object-context-menu button{border:1px solid #51432e;background:#282117;color:#e8dcc5;padding:7px 10px;font:inherit;font-size:11px;cursor:pointer}
 .object-context-menu button:hover{background:#493a25;border-color:#c3a36a}
 .object-context-menu button.danger{color:#e58b80}
+
+
+/* Menu contextual dos Tokens e ficha resumida */
+.token-context-menu{position:absolute;z-index:1200;min-width:145px;padding:5px;display:flex;flex-direction:column;gap:4px;background:#191511;border:1px solid #c39b5c;border-radius:6px;box-shadow:0 10px 28px #000c}
+.token-context-menu button{padding:9px 12px;text-align:left;border:1px solid #51432e;border-radius:4px;background:#282117;color:#eee4d2;font-size:12px;cursor:pointer}
+.token-context-menu button:hover{background:#493a25;border-color:#c3a36a}
+.token-sheet-dialog{width:min(440px,calc(100vw - 28px));max-width:none;padding:18px;background:#191511;color:#eee4d2;border:1px solid #9b7c4c;border-radius:8px;box-shadow:0 18px 60px #000c}
+.token-sheet-dialog::backdrop{background:#000b;backdrop-filter:blur(3px)}
+.token-sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.token-sheet-head small{font-size:9px;letter-spacing:.15em;color:var(--gold)}
+.token-sheet-head h2{margin:5px 0 0;font-size:20px}
+.token-sheet-close{width:30px;height:30px;border:1px solid var(--line);border-radius:4px;background:#282117;color:#eee4d2;font-size:20px;cursor:pointer}
+.token-sheet-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}
+.token-sheet-stats>div{display:flex;flex-direction:column;gap:4px;padding:10px;background:#211b14;border:1px solid var(--line);border-radius:5px}
+.token-sheet-stats small{font-size:10px;color:var(--muted)}
+.token-sheet-stats b{font-size:13px;color:#f1d69b}
