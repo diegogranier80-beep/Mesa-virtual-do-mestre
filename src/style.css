@@ -366,3 +366,13 @@ body.editor-fullscreen .editor-object-library{grid-column:2;grid-row:1}
 .token-sheet-stats>div{display:flex;flex-direction:column;gap:4px;padding:10px;background:#211b14;border:1px solid var(--line);border-radius:5px}
 .token-sheet-stats small{font-size:10px;color:var(--muted)}
 .token-sheet-stats b{font-size:13px;color:#f1d69b}
+
+
+/* Reconstrução inicial do espaço de mapas: área dinâmica, fundo vazio e câmera. */
+.create-map-stage{position:relative;overflow:auto;background:#fff!important;cursor:grab;overscroll-behavior:contain;touch-action:none}
+.create-map-stage.editor-panning{cursor:grabbing}
+.create-map-world{position:relative;flex:none;width:1200px;height:900px;min-width:0;min-height:0;margin:0;background-color:#fff!important;background-image:none}
+.create-map-world.grid-on{background-color:#fff!important}
+.create-map-world .map-empty{display:none}
+.create-map-world .editor-background{display:none}
+.create-map-world .placed-object{contain:layout paint;will-change:transform}
