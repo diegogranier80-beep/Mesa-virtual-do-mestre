@@ -5,20 +5,20 @@ O escopo completo e as regras consolidadas estão em [REQUIREMENTS.md](./REQUIRE
 ## Fase 0 — auditoria e correções do protótipo
 - [x] Preservar o HTML original da ficha.
 - [x] Consolidar pedidos, correções, exclusões e pendências em REQUIREMENTS.md.
-- [ ] Remover texturas ilustrativas de categorias que devem começar vazias; manter apenas texturas de chão.
-- [ ] Mover importação de texturas para o Criador de Objetos, durante a criação do item.
+- [x] Remover texturas ilustrativas das demais categorias; manter somente exemplos de chão na biblioteca inicial.
+- [x] Mover a importação de imagens para o fluxo de criação de objetos.
 - [ ] Remover o cadastro independente de Tokens; substituir por personagem/ficha com Token vinculado.
-- [ ] Todo Token novo deve iniciar furtivo.
-- [ ] Colocar gerenciamento de Tokens no espaço do Mestre, não condicionado à prévia do jogador.
+- [~] Registros antigos sem estado de furtividade passam a iniciar ocultos; criação de Tokens novos aguarda o fluxo integrado de personagem/ficha.
+- [x] Colocar gerenciamento dos registros de Tokens no painel do Mestre, separado da prévia do jogador.
 - [ ] Corrigir e testar a régua em PC e celular.
-- [ ] Corrigir a criação/configuração de hitboxes no Criador de Objetos.
+- [~] Formulário de objeto já armazena retângulo de hitbox de parede em percentuais; editor visual por arrasto e integração com iluminação/visão ainda pendentes.
 - [ ] Testes visuais e funcionais do protótipo em navegadores desktop e móveis.
 
 ## Fase 1 — estrutura de criação e mapa
-- [ ] Criador de Objetos separado do Editor de Mapas.
-- [ ] Categorias de objetos; somente chãos com texturas iniciais, demais categorias vazias.
+- [x] Separar Criador de Objetos e Editor de Mapas em painéis próprios.
+- [x] Categorias de objetos; somente chãos com elementos iniciais, demais categorias vazias.
 - [ ] Criar paredes como objetos finos/alongados e configurar hitbox no criador.
-- [ ] Arrastar chãos e objetos para o mapa; inserir com 1 quadrado e permitir esticar/redimensionar.
+- [~] Arrastar itens para a área de criação com tamanho inicial de 1 quadrado; redimensionamento ainda rudimentar.
 - [ ] Modos Travado e Livre para objetos/chãos.
 - [ ] Camadas, bloqueio, rotação, duplicação, exclusão e desfazer/refazer.
 - [ ] Salvar/reabrir projetos editáveis, importar/exportar projetos e imagens-base.
@@ -56,6 +56,18 @@ O escopo completo e as regras consolidadas estão em [REQUIREMENTS.md](./REQUIRE
 ## Fase 6 — aplicativo Android
 - [ ] Empacotar com Capacitor após estabilizar a versão web.
 - [ ] Testar permissões, desempenho, reconexão e preservação dos dados.
+
+## Atualização da interface de criação (27/12/2026)
+
+- A navegação agora separa **Criação de mapas** de **Transmissão do mapa**.
+- A criação tem menu lateral, Editor do Mapa, Criador de Objetos, categorias e biblioteca.
+- Imagens são importadas ao criar um objeto; as categorias não relacionadas a chão começam vazias.
+- Itens podem ser arrastados da biblioteca para a área de criação e movidos; há um controle simples de redimensionamento por diálogo.
+- A imagem-base e os dados dos itens/posições são guardados no armazenamento local do navegador.
+- A ação de abrir na transmissão carrega a imagem-base, mas ainda não compõe os objetos posicionados no mapa final.
+- A ficha original não foi alterada. O formulário de Token independente foi retirado da interface; a integração de personagem/ficha ainda precisa ser implementada.
+- O painel do Mestre mostra registros furtivos e permite revelar/ocultar; registros legados sem propriedade de furtividade passam a ser furtivos por padrão. A prévia do jogador filtra esses registros.
+- **Validação realizada:** sintaxe de `src/main.js` validada. **Não realizado:** teste visual/funcional em navegador, mobile, persistência com arquivos grandes ou transmissão online.
 
 ## Estado técnico atual
 A aplicação ainda é um protótipo local Vite. Não existem contas, salas online, sincronização real, permissões seguras, transmissão WebRTC ou APK. Consulte REQUIREMENTS.md para a lista detalhada de requisitos, divergências e decisões pendentes.
