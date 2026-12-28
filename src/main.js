@@ -1,4 +1,5 @@
 import { initExtras } from './extras.js';
+import { connectFichaBridge } from './integrations/ficha-bridge.js';
 import { createCampaignRecord, normalizeWorkspace } from './campaign-model.js';
 import './style.css';
 
@@ -85,7 +86,7 @@ $('#app').innerHTML = `
       <p class="muted">Área de integração da ficha original. O sistema de pastas e todos os campos da ficha original serão preservados; esta área também oferece transferência compactada.</p>
       <div class="panel original-sheet-panel">
         <div class="original-sheet-toolbar"><div><b>Ficha original — HTML preservado</b><p class="tiny muted">A ficha abaixo é o arquivo original, executado sem reconstrução. As fichas salvas nela podem ser importadas para os Tokens.</p></div><div class="original-sheet-import"><select id="originalSheetSelect"><option value="">Carregando fichas...</option></select><button class="btn btn-gold" id="importOriginalSheet" type="button">Importar como Token</button></div></div>
-        <div class="original-sheet-frame-wrap"><iframe id="originalSheetFrame" src="/fichas/FichaD%26D.html" title="Ficha D&D original"></iframe></div>
+        <div class="original-sheet-frame-wrap"><iframe id="originalSheetFrame" src="/fichas/index.html" title="Ficha D&D original"></iframe></div>
         <p class="tiny muted" id="originalSheetStatus" role="status">Carregando a ficha original...</p>
       </div>
       <div class="panel character-transfer-panel">
@@ -963,7 +964,8 @@ function refreshOriginalSheetList(){
   if(originalSheetStatus)originalSheetStatus.textContent=sheets.length?sheets.length+' ficha(s) original(is) encontrada(s) neste navegador.':'Nenhuma ficha salva ainda. Crie ou abra uma ficha no painel acima.';
 }
 if(originalSheetFrame){
-  originalSheetFrame.addEventListener('load',()=>{refreshOriginalSheetList();if(originalSheetStatus)originalSheetStatus.textContent='Ficha original carregada. Os dados continuam salvos no armazenamento local dela.';});
+  originalSheetFrame.addEventListener('load',()=>{refreshOriginalSheetList();if(originalSheetStatus)originalSheetStatus.textContent='Ficha independente carregada e conectada à Mesa.';});
+  connectFichaBridge({frame:originalSheetFrame,onChanged:()=>refreshOriginalSheetList(),onBack:()=>navigate('inicio')});
 }
 $('#importOriginalSheet')?.addEventListener('click',()=>{
   const id=originalSheetSelect?.value;
