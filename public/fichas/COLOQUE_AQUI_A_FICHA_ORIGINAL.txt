@@ -1,0 +1,1 @@
+A Mesa Virtual do Mestre procura o arquivo /fichas/FichaD&D.html nesta pasta. Coloque aqui o arquivo FichaD&D.html extraído do pacote Integracao_Ficha_Original_Mesa_Virtual.zip. Não renomeie o arquivo.
