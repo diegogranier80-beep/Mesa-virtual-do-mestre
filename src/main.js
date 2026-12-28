@@ -683,7 +683,7 @@ function showTableDiceResult(title,results,total,modifier=0,source='Mesa',detail
 $('#tableDiceClose').onclick=()=>$('#tableDiceTray').classList.remove('has-result');
 $('#quickRollButton').onclick=()=>{
  const token=state.tokens.find(t=>t.id===selectedToken),ability=$('#quickRollAbility').value;
- const raw=Number(token?.sheet?.abilities?.[ability]||0),modifier=raw>=10?Math.floor((raw-10)/2):raw;
+ const raw=Number(token?.sheet?.abilities?.[ability]||0),modifier=raw===0?0:Math.floor((raw-10)/2);
  const natural=Math.floor(Math.random()*20)+1,total=natural+modifier,expr='1d20'+(token?(modifier>=0?' + ':' − ')+Math.abs(modifier):'');
  const results=[natural];state.history.push({expr,total,results,time:Date.now()});state.history=state.history.slice(-60);store.set('history',state.history);renderHistory();
  $('#diceResult').innerHTML='<span>'+total+'</span><small>'+expr+' · natural '+natural+'</small>';
@@ -705,7 +705,7 @@ initiativeTokenButton.onclick=()=>{
  const token=state.tokens.find(t=>t.id===selectedToken);
  if(!token){alert('Selecione um Token primeiro.');return;}
  const score=Number(token.sheet?.abilities?.DEX)||0;
- const dexMod=score>=10?Math.floor((score-10)/2):score;
+ const dexMod=score===0?0:Math.floor((score-10)/2);
  const natural=Math.floor(Math.random()*20)+1,value=natural+dexMod;
  const existing=state.initiative.findIndex(p=>p.tokenId===token.id);
  const entry={name:token.name,value,tokenId:token.id,natural,dexMod};
