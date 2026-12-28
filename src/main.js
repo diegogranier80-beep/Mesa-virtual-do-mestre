@@ -83,7 +83,11 @@ $('#app').innerHTML = `
     <section class="view" id="fichas">
       <div class="eyebrow">ARQUIVO DE PERSONAGENS</div><h1>Fichas</h1>
       <p class="muted">Área de integração da ficha original. O sistema de pastas e todos os campos da ficha original serão preservados; esta área também oferece transferência compactada.</p>
-      <div class="panel ficha-integration-pending"><b>Ficha original</b><p>O arquivo HTML original ainda não foi incorporado ao repositório. Para não perder recursos nem substituir a ficha por uma cópia incompleta, a integração permanece identificada como pendente.</p></div>
+      <div class="panel original-sheet-panel">
+        <div class="original-sheet-toolbar"><div><b>Ficha original — HTML preservado</b><p class="tiny muted">A ficha abaixo é o arquivo original, executado sem reconstrução. As fichas salvas nela podem ser importadas para os Tokens.</p></div><div class="original-sheet-import"><select id="originalSheetSelect"><option value="">Carregando fichas...</option></select><button class="btn btn-gold" id="importOriginalSheet" type="button">Importar como Token</button></div></div>
+        <div class="original-sheet-frame-wrap"><iframe id="originalSheetFrame" src="/fichas/FichaD%26D.html" title="Ficha D&D original"></iframe></div>
+        <p class="tiny muted" id="originalSheetStatus" role="status">Carregando a ficha original...</p>
+      </div>
       <div class="panel character-transfer-panel">
         <div class="eyebrow">TRANSFERÊNCIA DE PERSONAGEM</div><h2>Código e exportação</h2>
         <p class="tiny muted">O código numérico de 6 dígitos funciona como atalho local neste dispositivo. Para enviar uma ficha a outro dispositivo sem servidor, use o pacote compactado abaixo.</p>
@@ -938,5 +942,46 @@ $('#exportCharacterPackage').onclick=async()=>{const token=state.tokens.find(t=>
 $('#copyCharacterPackage').onclick=async()=>{const text=$('#characterTransferText').value.trim();if(!text)return;try{await navigator.clipboard.writeText(text);$('#characterTransferStatus').textContent='Pacote copiado.';}catch{$('#characterTransferStatus').textContent='Não foi possível copiar automaticamente. Selecione e copie o texto.';}};
 $('#importCharacterPackage').onclick=async()=>{const raw=$('#characterTransferText').value.trim();if(!raw)return;try{const payload=await decodeCharacterPackage(raw);const token=applyImportedCharacter(payload);$('#characterTransferStatus').textContent='Personagem '+token.name+' importado e adicionado à lista de Tokens. Revise os dados antes de usar.';}catch(err){const code=raw.match(/^\d{6}$/)?.[0];if(code){const record=store.get('shortCharacterCodes',{})[code];if(record?.payload){const token=applyImportedCharacter(record.payload);$('#characterTransferStatus').textContent='Personagem '+token.name+' recuperado neste dispositivo.';return;}}$('#characterTransferStatus').textContent=err.message||'Não foi possível importar o pacote.';}};
 renderTransferCharacters();
+
+// Ponte com a ficha HTML original. Como o iframe e a Mesa usam a mesma origem,
+// ambos compartilham o armazenamento local original (ficha-dnd-*), sem conversão destrutiva.
+const originalSheetFrame=$('#originalSheetFrame');
+const originalSheetSelect=$('#originalSheetSelect');
+const originalSheetStatus=$('#originalSheetStatus');
+function readOriginalSheets(){
+  try{
+    const ids=JSON.parse(localStorage.getItem('ficha-dnd-idx')||'[]');
+    return ids.map(id=>({id,data:JSON.parse(localStorage.getItem('ficha-dnd-'+id)||'null')})).filter(x=>x.data&&typeof x.data==='object');
+  }catch(error){console.warn('Não foi possível ler as fichas originais:',error);return [];}
+}
+function refreshOriginalSheetList(){
+  if(!originalSheetSelect)return;
+  const previous=originalSheetSelect.value;
+  const sheets=readOriginalSheets();
+  originalSheetSelect.innerHTML='<option value="">Selecione uma ficha original</option>'+sheets.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.data.nome||x.data.personagem||'Ficha sem nome')+'</option>').join('');
+  if(sheets.some(x=>x.id===previous))originalSheetSelect.value=previous;
+  if(originalSheetStatus)originalSheetStatus.textContent=sheets.length?sheets.length+' ficha(s) original(is) encontrada(s) neste navegador.':'Nenhuma ficha salva ainda. Crie ou abra uma ficha no painel acima.';
+}
+if(originalSheetFrame){
+  originalSheetFrame.addEventListener('load',()=>{refreshOriginalSheetList();if(originalSheetStatus)originalSheetStatus.textContent='Ficha original carregada. Os dados continuam salvos no armazenamento local dela.';});
+}
+$('#importOriginalSheet')?.addEventListener('click',()=>{
+  const id=originalSheetSelect?.value;
+  if(!id){if(originalSheetStatus)originalSheetStatus.textContent='Selecione uma ficha para importar.';return;}
+  try{
+    const c=JSON.parse(localStorage.getItem('ficha-dnd-'+id)||'null');
+    if(!c)throw new Error('A ficha selecionada não foi encontrada.');
+    const abilities={STR:Number(c.FOR)||10,DEX:Number(c.AGI)||10,CON:Number(c.CON)||10,INT:Number(c.INT)||10,WIS:Number(c.SAB)||10,CHA:Number(c.CAR)||10};
+    const hp=Number(c.pv)||0,maxHP=Number(c.pvmax)||hp;
+    const token=applyImportedCharacter({format:'MVM-CHARACTER',version:1,character:{
+      name:String(c.nome||c.personagem||'Personagem importado'),type:'player',image:String(c.imagem||''),ac:Number(c.ac)||10,hp,maxHP,
+      category:String(c.pasta||c.categoria||c.grupo||''),initiative:0,darkVision:0,
+      sheet:{level:Number(c.nv)||1,abilities,skills:{},proficiencyBonus:2,sourceSkills:c.pericias||{}},
+      sourceSheet:{format:'FichaD&D original',storageKey:'ficha-dnd-'+id,originalData:c}
+    }});
+    if(originalSheetStatus)originalSheetStatus.textContent='“'+token.name+'” foi importado como Token. A ficha original não foi alterada.';
+  }catch(error){if(originalSheetStatus)originalSheetStatus.textContent=error.message||'Falha ao importar a ficha.';}
+});
+window.addEventListener('storage',e=>{if(e.key==='ficha-dnd-idx'||e.key?.startsWith('ficha-dnd-'))refreshOriginalSheetList();});
 
 $('#visionPreviewToggle').onclick=()=>{visionMode.value=visionMode.value==='players'?'master':'players';$('#visionPreviewToggle').textContent=visionMode.value==='players'?'◉ Visão: Jogadores':'◉ Visão: Mestre';renderVision();};
