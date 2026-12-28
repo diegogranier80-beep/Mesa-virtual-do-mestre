@@ -1,21 +1,20 @@
-# Módulo de fichas
+# Módulo de fichas — ficha original
 
-Esta pasta contém a ficha independente da Mesa Virtual do Mestre.
+A ficha D&D original deve permanecer independente do código da Mesa, mas dentro do mesmo aplicativo.
 
-## Separação e conexão
+## Estrutura
 
-- `public/fichas/index.html`: interface e dados próprios das fichas.
-- `src/integrations/ficha-bridge.js`: ponte segura de mensagens entre a ficha e a Mesa.
-- `src/main.js`: incorpora a ficha em um iframe e oferece a importação do personagem como Token.
+- `public/fichas/FichaD&D.html`: arquivo original, preservado sem reconstrução ou redesenho.
+- `public/fichas/index.html`: entrada curta que encaminha para o arquivo original.
+- `src/main.js`: abre o HTML original dentro da Mesa usando um iframe.
+- `src/integrations/ficha-bridge.js`: ponte opcional para futuras mensagens entre módulos.
 
-A separação é intencional: a ficha pode evoluir sem misturar sua interface ao código do mapa, dos Tokens e das campanhas. A ponte é o caminho controlado entre os dois módulos.
+## Conexão
 
-## Dados e compatibilidade
+A ficha e a Mesa são servidas pela mesma origem. Por isso, a Mesa consegue ler as chaves originais `ficha-dnd-idx` e `ficha-dnd-<id>` e importar uma cópia do personagem como Token. A importação não modifica nem exclui a ficha original.
 
-A ficha mantém o formato de armazenamento `ficha-dnd-idx` e `ficha-dnd-<id>`, que a Mesa já consulta para listar e importar personagens. A importação cria uma cópia como Token; não apaga nem altera a ficha guardada na área de fichas.
+## Arquivo original pendente de publicação
 
-## Estado da reconstrução
+O HTML original tem 295.487 bytes e foi conferido pelo SHA-256 `c824253d6336034d4d8df68b341700aa8de86b575b3f1a234a76bb23602af8ef`. Ele precisa estar neste repositório exatamente no caminho `public/fichas/FichaD&D.html`. O arquivo ainda não foi enviado ao GitHub nesta atualização; até que isso aconteça, o iframe mostrará erro 404. O pacote de integração acompanha o HTML original para colocá-lo nesse caminho sem alterar seu conteúdo.
 
-Esta é uma primeira reconstrução funcional, não uma cópia completa do HTML antigo. Já inclui criação e seleção de personagens, atributos, combate, perícias, inventário, magias, notas, rolagens, salvaguardas da morte e importação/exportação JSON.
-
-Ainda faltam ser reconstruídos e conferidos: editor visual original e escala responsiva detalhada, pastas e organização avançada de notas, quadro de notas, biblioteca de regras e janelas de classes, importação/exportação compactada antiga, moedas detalhadas, recursos específicos de classe e todos os comportamentos finos da ficha anterior.
+Não use uma ficha reconstruída no lugar do arquivo original.
