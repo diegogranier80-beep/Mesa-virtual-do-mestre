@@ -486,3 +486,12 @@ body.map-fullscreen .map-panel-toggle{display:none}
 #originalSheetFrame{display:block;width:100%;height:100%;min-height:620px;border:0;background:#0b0a09}
 #originalSheetStatus{margin:9px 2px 0}
 @media(max-width:650px){.original-sheet-panel{padding:8px}.original-sheet-frame-wrap{height:78vh;min-height:560px}#originalSheetFrame{min-height:560px}.original-sheet-import{width:100%}.original-sheet-import select{min-width:0}}
+
+
+/* Editor da ficha vinculada ao Token */
+.character-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.character-edit-grid label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:10px}
+.character-edit-grid input{box-sizing:border-box;width:100%;min-width:0;padding:8px;background:#15120f;border:1px solid var(--line);border-radius:4px;color:#eee4d2}
+#characterSheetContent #saveTokenSheet,#characterSheetContent #openFichasTab{margin:4px 6px 4px 0}
+#addSelectedTokenInitiative{margin-top:8px}
+@media(max-width:520px){.character-edit-grid{grid-template-columns:1fr 1fr}}
