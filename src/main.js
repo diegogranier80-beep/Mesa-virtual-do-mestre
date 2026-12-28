@@ -271,8 +271,27 @@ function renderCharacterSidebar(){
  const token=state.tokens.find(t=>t.id===selectedToken);
  const title=$('#characterSidebarTitle'),content=$('#characterSheetContent');
  if(token)$('#characterSidebar').classList.remove('panel-collapsed');
- title.textContent=token?.name||'Fichas';
- content.innerHTML='<p class="tiny muted">'+(token?'Personagem selecionado: '+escapeHtml(token.name||'Token')+'.':'Selecione um personagem na lista.')+'</p><p class="tiny muted">A ficha original será integrada diretamente na aba Fichas. Não é necessário importar um arquivo manualmente.</p><button class="btn btn-gold" id="openFichasTab" type="button">Abrir aba Fichas</button>';
+ title.textContent=token?.name||'Ficha do personagem';
+ if(!token){content.innerHTML='<p class="tiny muted">Selecione um personagem na lista ou no mapa.</p>';return;}
+ const abilities=token.sheet?.abilities||{};
+ const fields=[['STR','Força'],['DEX','Destreza'],['CON','Constituição'],['INT','Inteligência'],['WIS','Sabedoria'],['CHA','Carisma']];
+ content.innerHTML='<p class="tiny muted">Editar cópia do Token. Se veio da ficha original, as alterações também serão gravadas nos campos correspondentes dela.</p>'+
+ '<div class="character-edit-grid"><label>CA<input id="editTokenAC" type="number" value="'+Number(token.ac||10)+'"></label><label>PV atual<input id="editTokenHP" type="number" value="'+Number(token.hp||0)+'"></label><label>PV máximo<input id="editTokenMaxHP" type="number" value="'+Number(token.maxHP||0)+'"></label><label>Proficiência<input id="editTokenPB" type="number" value="'+Number(token.sheet?.proficiencyBonus||2)+'"></label>'+
+ fields.map(([key,label])=>'<label>'+label+'<input data-edit-ability="'+key+'" type="number" value="'+Number(abilities[key]||0)+'"></label>').join('')+
+ '</div><button class="btn btn-gold" id="saveTokenSheet" type="button">Salvar alterações</button><button class="btn" id="openFichasTab" type="button">Abrir ficha original</button><p class="tiny muted" id="tokenEditStatus"></p>';
+ $('#saveTokenSheet').onclick=()=>{
+  token.ac=Math.max(0,Number($('#editTokenAC').value)||0);token.hp=Math.max(0,Number($('#editTokenHP').value)||0);token.maxHP=Math.max(0,Number($('#editTokenMaxHP').value)||0);
+  token.sheet=token.sheet||{};token.sheet.abilities=token.sheet.abilities||{};
+  fields.forEach(([key])=>{token.sheet.abilities[key]=Number(content.querySelector('[data-edit-ability="'+key+'"]').value)||0;});
+  token.sheet.proficiencyBonus=Math.max(0,Number($('#editTokenPB').value)||0);
+  if(token.sourceSheet?.storageKey&&token.sourceSheet?.originalData){
+   const c=token.sourceSheet.originalData;c.ac=token.ac;c.pv=token.hp;c.pvmax=token.maxHP;
+   c.FOR=token.sheet.abilities.STR;c.AGI=token.sheet.abilities.DEX;c.CON=token.sheet.abilities.CON;c.INT=token.sheet.abilities.INT;c.SAB=token.sheet.abilities.WIS;c.CAR=token.sheet.abilities.CHA;
+   localStorage.setItem(token.sourceSheet.storageKey,JSON.stringify(c));
+  }
+  store.set('mapTokens',state.tokens);renderTokenLists();renderMapTokens();renderTransferCharacters();
+  $('#tokenEditStatus').textContent='Alterações salvas no Token'+(token.sourceSheet?' e nos campos compatíveis da ficha original.':'.');
+ };
  $('#openFichasTab').onclick=()=>navigate('fichas');
 }
 function showTokenSheet(token){
@@ -664,7 +683,7 @@ function showTableDiceResult(title,results,total,modifier=0,source='Mesa',detail
 $('#tableDiceClose').onclick=()=>$('#tableDiceTray').classList.remove('has-result');
 $('#quickRollButton').onclick=()=>{
  const token=state.tokens.find(t=>t.id===selectedToken),ability=$('#quickRollAbility').value;
- const raw=token?.sheet?.abilities?.[ability],modifier=Number(raw)||0;
+ const raw=Number(token?.sheet?.abilities?.[ability]||0),modifier=raw>=10?Math.floor((raw-10)/2):raw;
  const natural=Math.floor(Math.random()*20)+1,total=natural+modifier,expr='1d20'+(token?(modifier>=0?' + ':' − ')+Math.abs(modifier):'');
  const results=[natural];state.history.push({expr,total,results,time:Date.now()});state.history=state.history.slice(-60);store.set('history',state.history);renderHistory();
  $('#diceResult').innerHTML='<span>'+total+'</span><small>'+expr+' · natural '+natural+'</small>';
@@ -681,6 +700,20 @@ function renderInitiative(){
 }
 function saveInit(){state.initiative.sort((a,b)=>(Number(b.value)||0)-(Number(a.value)||0));store.set('initiative',state.initiative);renderInitiative();}
 $('#initiativeForm').onsubmit=e=>{e.preventDefault();state.initiative.push({name:$('#participantName').value.trim(),value:Number($('#participantInit').value)});e.target.reset();saveInit();};
+const initiativeTokenButton=document.createElement('button');initiativeTokenButton.type='button';initiativeTokenButton.className='btn';initiativeTokenButton.id='addSelectedTokenInitiative';initiativeTokenButton.textContent='Adicionar Token selecionado (iniciativa automática)';$('#initiativeForm').appendChild(initiativeTokenButton);
+initiativeTokenButton.onclick=()=>{
+ const token=state.tokens.find(t=>t.id===selectedToken);
+ if(!token){alert('Selecione um Token primeiro.');return;}
+ const score=Number(token.sheet?.abilities?.DEX)||0;
+ const dexMod=score>=10?Math.floor((score-10)/2):score;
+ const natural=Math.floor(Math.random()*20)+1,value=natural+dexMod;
+ const existing=state.initiative.findIndex(p=>p.tokenId===token.id);
+ const entry={name:token.name,value,tokenId:token.id,natural,dexMod};
+ if(existing>=0)state.initiative[existing]=entry;else state.initiative.push(entry);
+ saveInit();
+ state.history.push({expr:'1d20'+(dexMod>=0?' + ':' − ')+Math.abs(dexMod)+' (Iniciativa)',total:value,results:[natural],time:Date.now(),source:token.name});
+ state.history=state.history.slice(-60);store.set('history',state.history);renderHistory();
+};
 $('#sortInit').onclick=()=>{state.initiative.sort((a,b)=>b.value-a.value);saveInit();};
 $('#clearInit').onclick=()=>{state.initiative=[];saveInit();};
 function renderEncounters(){
