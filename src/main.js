@@ -1,5 +1,4 @@
 import { initExtras } from './extras.js';
-import { connectFichaBridge } from './integrations/ficha-bridge.js';
 import { createCampaignRecord, normalizeWorkspace } from './campaign-model.js';
 import './style.css';
 
@@ -83,10 +82,10 @@ $('#app').innerHTML = `
     </section>
     <section class="view" id="fichas">
       <div class="eyebrow">ARQUIVO DE PERSONAGENS</div><h1>Fichas</h1>
-      <p class="muted">Ficha reconstruída em módulo separado. Ela conversa com a Mesa por uma ponte própria e permite transferir personagens para Tokens.</p>
+      <p class="muted">O arquivo original da ficha fica em um módulo separado, dentro deste mesmo aplicativo. A Mesa lê os dados salvos para criar Tokens sem alterar a ficha.</p>
       <div class="panel original-sheet-panel">
-        <div class="original-sheet-toolbar"><div><b>Ficha de personagem — módulo independente</b><p class="tiny muted">A ficha roda separada da Mesa. Os personagens salvos aqui podem ser importados como Tokens.</p></div><div class="original-sheet-import"><select id="originalSheetSelect"><option value="">Carregando fichas...</option></select><button class="btn btn-gold" id="importOriginalSheet" type="button">Importar como Token</button></div></div>
-        <div class="original-sheet-frame-wrap"><iframe id="originalSheetFrame" src="/fichas/index.html" title="Ficha D&D original"></iframe></div>
+        <div class="original-sheet-toolbar"><div><b>Ficha D&D original — módulo independente</b><p class="tiny muted">A ficha original abre aqui dentro da Mesa, sem perder suas ferramentas. Use “Importar como Token” para levar uma cópia do personagem ao mapa.</p></div><div class="original-sheet-import"><select id="originalSheetSelect"><option value="">Carregando fichas...</option></select><button class="btn btn-gold" id="importOriginalSheet" type="button">Importar como Token</button></div></div>
+        <div class="original-sheet-frame-wrap"><iframe id="originalSheetFrame" src="/fichas/FichaD%26D.html" title="Ficha D&D original"></iframe></div>
         <p class="tiny muted" id="originalSheetStatus" role="status">Carregando a ficha original...</p>
       </div>
       <div class="panel character-transfer-panel">
@@ -964,8 +963,7 @@ function refreshOriginalSheetList(){
   if(originalSheetStatus)originalSheetStatus.textContent=sheets.length?sheets.length+' ficha(s) encontrada(s) neste navegador.':'Nenhuma ficha salva ainda. Crie ou abra uma ficha no painel acima.';
 }
 if(originalSheetFrame){
-  originalSheetFrame.addEventListener('load',()=>{refreshOriginalSheetList();if(originalSheetStatus)originalSheetStatus.textContent='Ficha independente carregada e conectada à Mesa.';});
-  connectFichaBridge({frame:originalSheetFrame,onChanged:()=>refreshOriginalSheetList(),onBack:()=>navigate('inicio')});
+  originalSheetFrame.addEventListener('load',()=>{refreshOriginalSheetList();if(originalSheetStatus)originalSheetStatus.textContent='Ficha D&D original carregada dentro da Mesa. Os dados são compartilhados pela mesma origem.';});
 }
 $('#importOriginalSheet')?.addEventListener('click',()=>{
   const id=originalSheetSelect?.value;
